@@ -1,7 +1,7 @@
 <nav class="breadcrumb" aria-label="Breadcrumb">
   <a routerLink="/properties">Properties</a>
   <span aria-hidden="true">/</span>
-  <span>{{ isCreate() ? 'Add property' : fields().name || 'Edit property' }}</span>
+  <span aria-current="page">{{ breadcrumbLabel() }}</span>
 </nav>
 
 <header class="page-header">
@@ -138,9 +138,13 @@
     }
 
     <div class="card__footer">
-      @if (saved()) {
-        <p class="alert alert--success form-saved" role="status">Changes saved</p>
-      }
+      <p
+        class="form-saved"
+        [class.alert]="saved()"
+        [class.alert--success]="saved()"
+        [class.visually-hidden]="!saved()"
+        role="status"
+      >{{ saved() ? 'Changes saved' : '' }}</p>
       <a routerLink="/properties" class="btn btn--secondary">Cancel</a>
       <button class="btn btn--primary" type="submit" [disabled]="busy()">
         {{ busy() ? 'Saving…' : isCreate() ? 'Create property' : 'Save changes' }}

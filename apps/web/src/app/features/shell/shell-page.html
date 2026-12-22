@@ -1,5 +1,12 @@
 <div class="shell" [class.shell--drawer-open]="drawerOpen()">
-  <header class="topbar">
+  <a
+    class="skip-link"
+    href="#main"
+    [attr.inert]="backgroundInert() ? '' : null"
+    (click)="skipToContent($event)"
+  >Skip to content</a>
+
+  <header class="topbar" [attr.inert]="backgroundInert() ? '' : null">
     <div class="brand brand-lockup">
       <span class="brand-mark" aria-hidden="true">RE</span>
       <span class="brand-name">RE Property CRM</span>
@@ -33,7 +40,19 @@
     class="sidebar"
     [class.sidebar--open]="drawerOpen()"
     [attr.inert]="drawerInert() ? '' : null"
+    [attr.role]="mobileDrawerOpen() ? 'dialog' : null"
+    [attr.aria-modal]="mobileDrawerOpen() ? 'true' : null"
+    [attr.aria-label]="mobileDrawerOpen() ? 'Navigation menu' : null"
   >
+    <button
+      type="button"
+      class="drawer-close"
+      (click)="closeDrawer()"
+    >
+      <span class="visually-hidden">Close menu</span>
+      <span aria-hidden="true">×</span>
+    </button>
+
     <div class="sidebar__brand brand-lockup">
       <span class="brand-mark" aria-hidden="true">RE</span>
       <span class="brand-name">RE Property CRM</span>
@@ -64,6 +83,7 @@
         routerLink="/properties"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
+        (click)="onDrawerNav()"
       >
         Properties
       </a>
@@ -80,9 +100,14 @@
     </div>
   </aside>
 
-  <section class="content">
+  <main
+    id="main"
+    class="content"
+    tabindex="-1"
+    [attr.inert]="backgroundInert() ? '' : null"
+  >
     <div class="content-inner">
       <router-outlet />
     </div>
-  </section>
+  </main>
 </div>

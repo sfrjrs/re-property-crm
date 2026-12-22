@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   HostListener,
   inject,
@@ -37,9 +38,15 @@ export class ShellPage {
   protected readonly organizations = inject(OrganizationService);
   protected readonly drawerOpen = signal(false);
   protected readonly isMobile = signal(false);
+  protected readonly mobileDrawerOpen = computed(
+    () => this.isMobile() && this.drawerOpen(),
+  );
   protected readonly drawerInert = computed(
     () => this.isMobile() && !this.drawerOpen(),
   );
+  protected readonly backgroundInert = this.mobileDrawerOpen;
+
+  private focusMainAfterNav = false;
 
   protected readonly userEmail = computed(() => {
     const me = this.organizations.me;
@@ -68,14 +75,25 @@ export class ShellPage {
       this.destroyRef.onDestroy(() => media.removeEventListener('change', onChange));
     }
 
+    effect(() => {
+      this.syncBodyScrollLock(this.mobileDrawerOpen());
+    });
+
+    this.destroyRef.onDestroy(() => this.syncBodyScrollLock(false));
+
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
+        const shouldFocusMain = this.focusMainAfterNav || this.drawerOpen();
         if (this.drawerOpen()) {
           this.closeDrawer(false);
+        }
+        if (shouldFocusMain && this.isMobile()) {
+          this.focusMainAfterNav = false;
+          this.afterRender(() => this.focusPageHeading());
         }
       });
   }
@@ -86,6 +104,28 @@ export class ShellPage {
     if (this.isMobile() && this.drawerOpen()) {
       this.closeDrawer(false);
     }
+  }
+
+  protected onDrawerNav(): void {
+    if (!this.isMobile()) {
+      return;
+    }
+    this.focusMainAfterNav = true;
+    if (this.drawerOpen()) {
+      this.closeDrawer(false);
+    }
+    // Same-route clicks do not emit NavigationEnd.
+    setTimeout(() => {
+      if (this.focusMainAfterNav) {
+        this.focusMainAfterNav = false;
+        this.focusPageHeading();
+      }
+    }, 50);
+  }
+
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('main')?.focus();
   }
 
   protected toggleDrawer(): void {
@@ -139,6 +179,26 @@ export class ShellPage {
   private focusFirstDrawerControl(): void {
     const first = this.drawerFocusable()[0];
     first?.focus();
+  }
+
+  private focusPageHeading(): void {
+    const main = document.getElementById('main');
+    const heading = main?.querySelector('h1');
+    if (heading instanceof HTMLElement) {
+      if (!heading.hasAttribute('tabindex')) {
+        heading.setAttribute('tabindex', '-1');
+      }
+      heading.focus();
+      return;
+    }
+    main?.focus();
+  }
+
+  private syncBodyScrollLock(locked: boolean): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    document.body.classList.toggle('scroll-locked', locked);
   }
 
   private trapFocus(event: KeyboardEvent): void {

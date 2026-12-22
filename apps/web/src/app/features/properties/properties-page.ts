@@ -1,5 +1,13 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Property } from '@re-property-crm/shared';
 import { environment } from '../../../environments/environment';
@@ -13,6 +21,9 @@ import { OrganizationService } from '../../core/organization.service';
 })
 export class PropertiesPage {
   private readonly organizations = inject(OrganizationService);
+
+  private readonly searchInput =
+    viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly searchQuery = signal('');
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
@@ -61,5 +72,10 @@ export class PropertiesPage {
 
   protected onSearch(event: Event): void {
     this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected clearSearch(): void {
+    this.searchQuery.set('');
+    setTimeout(() => this.searchInput()?.nativeElement.focus(), 0);
   }
 }

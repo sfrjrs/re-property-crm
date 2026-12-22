@@ -54,7 +54,13 @@
   outline-offset: 2px;
 }
 
-.upload input:disabled + span {
+.photos-max {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.upload input:disabled + span,
+.upload input:disabled + span:hover {
   background: var(--bg-muted);
   color: var(--text-disabled);
   border-color: var(--border);

@@ -10,13 +10,18 @@
   display: none;
 }
 
+.drawer-close {
+  display: none;
+}
+
 .sidebar {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   padding: 0 var(--space-4) var(--space-4);
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
@@ -163,6 +168,22 @@
 
   .sidebar--open {
     transform: none;
+  }
+
+  .drawer-close {
+    display: grid;
+    place-items: center;
+    align-self: end;
+    width: 44px;
+    height: 44px;
+    margin: var(--space-2) 0 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
   }
 
   .sidebar__brand {

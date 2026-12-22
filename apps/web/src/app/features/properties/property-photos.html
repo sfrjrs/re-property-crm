@@ -33,6 +33,10 @@
     </ul>
   }
 
+  @if (photos().length >= maxPhotos) {
+    <p class="photos-max">Maximum number of photos reached.</p>
+  }
+
   <label class="upload">
     <input
       type="file"
@@ -40,14 +44,11 @@
       [disabled]="busy() || photos().length >= maxPhotos"
       (change)="onFileSelected($event)"
     />
-    <span class="btn btn--secondary">
-      @if (photos().length >= maxPhotos) {
-        Maximum number of photos reached.
-      } @else if (busy()) {
-        Uploading…
-      } @else {
-        Choose photo
-      }
+    <span
+      class="btn btn--secondary"
+      [attr.aria-disabled]="busy() || photos().length >= maxPhotos ? 'true' : null"
+    >
+      {{ busy() ? 'Uploading…' : 'Choose photo' }}
     </span>
   </label>
 </section>

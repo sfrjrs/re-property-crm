@@ -45,6 +45,11 @@ export class PropertyFormPage {
     this.isCreate() ? 'Add property' : 'Edit property',
   );
 
+  protected readonly savedName = signal('');
+  protected readonly breadcrumbLabel = computed(() =>
+    this.isCreate() ? 'Add property' : this.savedName() || 'Edit property',
+  );
+
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
@@ -104,6 +109,7 @@ export class PropertyFormPage {
 
       if (this.loadedKey() !== key) {
         this.loadedKey.set(key);
+        this.savedName.set(property.name);
         this.fields.set({
           name: property.name,
           addressLine1: property.addressLine1,
@@ -119,6 +125,7 @@ export class PropertyFormPage {
       const id = this.propertyId();
       if (!organizationId || !id) {
         this.loadedKey.set(null);
+        this.savedName.set('');
         this.photoList.set([]);
       }
     });
@@ -292,6 +299,7 @@ export class PropertyFormPage {
           ),
         );
         this.detail.reload();
+        this.savedName.set(body.name);
         this.saved.set(true);
       }
     } catch {
