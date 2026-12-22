@@ -31,6 +31,7 @@ export class ConfirmEmailPage {
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly confirmed = signal(false);
+  protected readonly confirmFailed = signal(false);
 
   constructor() {
     void this.load();
@@ -48,12 +49,14 @@ export class ConfirmEmailPage {
         ),
       );
       this.confirmed.set(true);
+      this.confirmFailed.set(false);
       this.preview.set({
         status: 'confirmed',
         maskedEmail: this.preview()?.maskedEmail,
       });
     } catch (error) {
       this.confirmed.set(false);
+      this.confirmFailed.set(true);
       this.error.set(
         apiErrorMessage(error, 'Could not confirm this email change.'),
       );

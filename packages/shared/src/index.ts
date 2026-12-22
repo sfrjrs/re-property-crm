@@ -87,7 +87,7 @@ export interface AcceptInviteResponse {
   role: MemberRole;
 }
 
-export type AdminInviteStatus = 'accepted' | 'pending' | 'expired';
+export type AdminInviteStatus = 'accepted' | 'pending' | 'expired' | 'revoked';
 
 export type PreviousOwnerDisposition = 'keep_admin' | 'remove';
 

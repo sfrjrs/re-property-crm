@@ -81,6 +81,9 @@ export class AdminOrganizationsPage {
     if (org.inviteStatus === 'accepted') {
       return 'Accepted';
     }
+    if (org.inviteStatus === 'revoked') {
+      return 'Revoked';
+    }
     if (org.inviteStatus === 'expired') {
       return 'Expired';
     }
@@ -91,7 +94,7 @@ export class AdminOrganizationsPage {
     if (org.inviteStatus === 'accepted') {
       return 'badge badge--brand';
     }
-    if (org.inviteStatus === 'expired') {
+    if (org.inviteStatus === 'expired' || org.inviteStatus === 'revoked') {
       return 'badge badge--warning';
     }
     return 'badge badge--neutral';

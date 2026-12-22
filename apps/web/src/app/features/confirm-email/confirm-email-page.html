@@ -31,20 +31,6 @@
       <p class="alert alert--success" role="status">
         Your sign-in email is now {{ preview()?.maskedEmail || 'updated' }}.
       </p>
-      <p class="public-lede">
-        If you still sign in with the old address, retry this confirmation.
-      </p>
-      @if (error()) {
-        <p class="alert alert--danger" role="alert">{{ error() }}</p>
-      }
-      <button
-        type="button"
-        class="btn btn--secondary btn--block"
-        [disabled]="busy()"
-        (click)="confirm()"
-      >
-        {{ busy() ? 'Retrying…' : 'Retry confirmation' }}
-      </button>
       <a routerLink="/login" class="btn btn--primary">Sign in</a>
     } @else {
       <h1>Confirm your new email</h1>
@@ -60,7 +46,7 @@
         [disabled]="busy()"
         (click)="confirm()"
       >
-        {{ busy() ? 'Confirming…' : 'Confirm email' }}
+        {{ busy() ? (confirmFailed() ? 'Retrying…' : 'Confirming…') : confirmFailed() ? 'Retry confirmation' : 'Confirm email' }}
       </button>
     }
   </section>

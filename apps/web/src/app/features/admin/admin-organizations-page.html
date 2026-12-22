@@ -105,7 +105,7 @@
                       Resend
                     </button>
                   }
-                  @if (org.inviteStatus === 'expired' && org.inviteId) {
+                  @if ((org.inviteStatus === 'expired' || org.inviteStatus === 'revoked') && org.inviteId) {
                     <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="resendInvite(org)">
                       Send new invite
                     </button>
