@@ -11,12 +11,25 @@ import type {
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { appPublicUrl } from '../email/app-public-url.js';
 import { throwRpcError } from '../http/rpc-error.js';
+import { FixedWindowRateLimiter } from '../http/rate-limit.js';
 import { hashToken } from '../tokens/token.js';
 import { mapInvitePreview } from './invite-preview.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 
+const SIGN_IN_LIMIT = 5;
+const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
+
 @Injectable()
 export class InvitesService {
+  private readonly signInByToken = new FixedWindowRateLimiter(
+    SIGN_IN_LIMIT,
+    SIGN_IN_WINDOW_MS,
+  );
+  private readonly signInByIp = new FixedWindowRateLimiter(
+    SIGN_IN_LIMIT,
+    SIGN_IN_WINDOW_MS,
+  );
+
   constructor(
     private readonly supabase: SupabaseService,
     private readonly config: ConfigService,
@@ -42,11 +55,17 @@ export class InvitesService {
    * Sends a magic link to the invited email only. The raw address never
    * leaves the API, so the public invite page cannot target a different inbox.
    */
-  async requestSignIn(token: string): Promise<{ status: 'sent' }> {
+  async requestSignIn(
+    token: string,
+    ip: string,
+  ): Promise<{ status: 'sent' }> {
     const trimmed = token?.trim() ?? '';
     if (!trimmed) {
       throw new BadRequestException('Invite token is required');
     }
+
+    this.signInByToken.hit(`token:${hashToken(trimmed)}`);
+    this.signInByIp.hit(`ip:${ip || 'unknown'}`);
 
     const preview = await this.lookup(trimmed);
     if (preview.status !== 'pending') {

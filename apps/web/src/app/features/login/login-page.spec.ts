@@ -51,4 +51,31 @@ describe('LoginPage magic link', () => {
     );
     expect(fixture.nativeElement.textContent).not.toContain('User not found');
   });
+
+  it('rejects an invalid email before sending a magic link', async () => {
+    const page = fixture.componentInstance as unknown as {
+      magicLink: { set: (value: { email: string }) => void };
+      sendMagicLink: () => Promise<void>;
+    };
+    page.magicLink.set({ email: 'not-an-email' });
+    await page.sendMagicLink();
+    fixture.detectChanges();
+
+    expect(sendMagicLink).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Enter a valid email.');
+  });
+
+  it('offers resend and a different email after the check-your-email state', async () => {
+    sendMagicLink.mockResolvedValue(undefined);
+    const page = fixture.componentInstance as unknown as {
+      magicLink: { set: (value: { email: string }) => void };
+      sendMagicLink: () => Promise<void>;
+    };
+    page.magicLink.set({ email: 'owner@example.com' });
+    await page.sendMagicLink();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Resend');
+    expect(fixture.nativeElement.textContent).toContain('Use a different email');
+  });
 });

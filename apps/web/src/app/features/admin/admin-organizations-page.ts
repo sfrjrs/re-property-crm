@@ -1,5 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import type {
   AdminOrganization,
   CreateOrganizationResponse,
@@ -29,6 +37,9 @@ interface IssuedLink {
 })
 export class AdminOrganizationsPage {
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');
+  private lastTrigger: HTMLElement | null = null;
 
   protected readonly organizations = signal<AdminOrganization[]>([]);
   protected readonly loading = signal(true);
@@ -48,9 +59,14 @@ export class AdminOrganizationsPage {
   protected readonly transferEmail = signal('');
   protected readonly transferName = signal('');
   protected readonly previousOwner = signal<PreviousOwnerDisposition>('keep_admin');
+  protected readonly pendingRevoke = signal<{
+    inviteId: string;
+    label: string;
+  } | null>(null);
 
   constructor() {
     void this.reload();
+    this.destroyRef.onDestroy(() => this.syncBodyScrollLock(false));
   }
 
   protected formatDate(value: string | null | undefined): string {
@@ -69,6 +85,16 @@ export class AdminOrganizationsPage {
       return 'Expired';
     }
     return `Pending · expires ${this.formatDate(org.inviteExpiresAt)}`;
+  }
+
+  protected inviteBadgeClass(org: AdminOrganization): string {
+    if (org.inviteStatus === 'accepted') {
+      return 'badge badge--brand';
+    }
+    if (org.inviteStatus === 'expired') {
+      return 'badge badge--warning';
+    }
+    return 'badge badge--neutral';
   }
 
   protected pendingLabel(org: AdminOrganization): string {
@@ -92,26 +118,57 @@ export class AdminOrganizationsPage {
     return new Date(expiresAt).getTime() <= Date.now();
   }
 
-  protected openCreate(): void {
+  protected openCreate(event?: Event): void {
     this.orgName.set('');
     this.ownerEmail.set('');
     this.ownerName.set('');
-    this.openDrawer('create', null);
+    this.openDrawer('create', null, event);
   }
 
-  protected openManage(org: AdminOrganization, mode: Exclude<DrawerMode, 'create' | null>): void {
+  protected openManage(
+    org: AdminOrganization,
+    mode: Exclude<DrawerMode, 'create' | null>,
+    event?: Event,
+  ): void {
     this.ownerName.set(org.owner.name ?? '');
     this.newEmail.set('');
     this.transferEmail.set('');
     this.transferName.set('');
     this.previousOwner.set('keep_admin');
-    this.openDrawer(mode, org);
+    this.openDrawer(mode, org, event);
   }
 
   protected closeDrawer(): void {
+    if (!this.drawerMode()) {
+      return;
+    }
     this.drawerMode.set(null);
     this.activeOrg.set(null);
     this.formError.set(null);
+    this.syncBodyScrollLock(false);
+    const trigger = this.lastTrigger;
+    this.lastTrigger = null;
+    setTimeout(() => trigger?.focus(), 0);
+  }
+
+  protected askRevoke(inviteId: string | null, label: string): void {
+    if (!inviteId) {
+      return;
+    }
+    this.pendingRevoke.set({ inviteId, label });
+  }
+
+  protected cancelRevoke(): void {
+    this.pendingRevoke.set(null);
+  }
+
+  protected async confirmRevoke(): Promise<void> {
+    const pending = this.pendingRevoke();
+    if (!pending) {
+      return;
+    }
+    this.pendingRevoke.set(null);
+    await this.revokeInviteById(pending.inviteId);
   }
 
   protected dismissLink(): void {
@@ -231,8 +288,15 @@ export class AdminOrganizationsPage {
       );
       const url = result.confirmLink || result.inviteLink;
       if (url) {
+        const pendingInvite = org.inviteStatus !== 'accepted';
         this.showLink(
-          result.emailStatus === 'sent' ? 'Confirmation sent' : 'Confirmation created',
+          pendingInvite
+            ? result.emailStatus === 'sent'
+              ? 'Invite sent'
+              : 'Invite created'
+            : result.emailStatus === 'sent'
+              ? 'Confirmation sent'
+              : 'Confirmation created',
           url,
           result.emailStatus,
         );
@@ -286,7 +350,10 @@ export class AdminOrganizationsPage {
   }
 
   protected async revokeTransfer(org: AdminOrganization): Promise<void> {
-    await this.revokeInviteById(org.pendingTransfer?.inviteId ?? null);
+    this.askRevoke(
+      org.pendingTransfer?.inviteId ?? null,
+      'Revoke this transfer? The current link will stop working.',
+    );
   }
 
   private async resendInviteById(inviteId: string | null): Promise<void> {
@@ -310,7 +377,7 @@ export class AdminOrganizationsPage {
   }
 
   protected async revokeInvite(org: AdminOrganization): Promise<void> {
-    await this.revokeInviteById(org.inviteId);
+    this.askRevoke(org.inviteId, 'Revoke this invite? The current link will stop working.');
   }
 
   private async revokeInviteById(inviteId: string | null): Promise<void> {
@@ -365,10 +432,75 @@ export class AdminOrganizationsPage {
     });
   }
 
-  private openDrawer(mode: DrawerMode, org: AdminOrganization | null): void {
+  private openDrawer(
+    mode: DrawerMode,
+    org: AdminOrganization | null,
+    event?: Event,
+  ): void {
+    const target = event?.currentTarget;
+    this.lastTrigger = target instanceof HTMLElement ? target : this.lastTrigger;
     this.formError.set(null);
     this.activeOrg.set(org);
     this.drawerMode.set(mode);
+    this.syncBodyScrollLock(true);
+    setTimeout(() => this.focusFirstDrawerControl(), 0);
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.drawerMode()) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeDrawer();
+      return;
+    }
+    if (event.key === 'Tab') {
+      this.trapFocus(event);
+    }
+  }
+
+  private focusFirstDrawerControl(): void {
+    this.drawerFocusable()[0]?.focus();
+  }
+
+  private trapFocus(event: KeyboardEvent): void {
+    const focusable = this.drawerFocusable();
+    if (focusable.length === 0) {
+      return;
+    }
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    const active = document.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private drawerFocusable(): HTMLElement[] {
+    const root = this.drawer()?.nativeElement;
+    if (!root) {
+      return [];
+    }
+    return [
+      ...root.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ];
+  }
+
+  private syncBodyScrollLock(locked: boolean): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    document.body.classList.toggle('scroll-locked', locked);
+    document.querySelector('.sidebar')?.toggleAttribute('inert', locked);
+    document.querySelector('.topbar')?.toggleAttribute('inert', locked);
   }
 
   private showLink(title: string, url: string, emailStatus: EmailStatus): void {

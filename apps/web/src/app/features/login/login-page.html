@@ -22,8 +22,21 @@
     @if (sentMessage()) {
       <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
       <p class="public-lede sent-hint">Open the link on this device or another. You can close this page.</p>
+      <div class="sent-actions">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="busy() || !configured"
+          (click)="resendMagicLink()"
+        >
+          {{ busy() ? 'Sending link…' : 'Resend' }}
+        </button>
+        <button type="button" class="btn btn--ghost" (click)="useDifferentEmail()">
+          Use a different email
+        </button>
+      </div>
     } @else {
-      <form (submit)="$event.preventDefault(); sendMagicLink()">
+      <form novalidate (submit)="$event.preventDefault(); sendMagicLink()">
         <div class="field">
           <label for="login-email">Email</label>
           <input

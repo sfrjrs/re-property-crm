@@ -60,10 +60,8 @@ export class EmailChangesService {
       throw new BadRequestException('Email change token is required');
     }
 
-    // Consume is service-role only so a direct PostgREST call cannot mark the
-    // change confirmed without the API also updating the Auth email.
     const client = this.supabase.forAdmin();
-    const { data, error } = await client.rpc('consume_email_change', {
+    const { data, error } = await client.rpc('prepare_email_change', {
       p_token: trimmed,
     });
     if (error) {
@@ -75,10 +73,21 @@ export class EmailChangesService {
     const oldEmail = typeof row.oldEmail === 'string' ? row.oldEmail : '';
     const newEmail = typeof row.newEmail === 'string' ? row.newEmail : '';
     if (!userId || !newEmail) {
-      throw new InternalServerErrorException('Email change could not be confirmed');
+      throw new InternalServerErrorException(
+        'Email change could not be confirmed',
+      );
     }
 
+    // Auth must succeed before the change is marked confirmed. A failed
+    // update leaves the row pending so the confirm page can retry.
     await this.authUsers.updateEmail(userId, newEmail);
+
+    const { error: finalizeError } = await client.rpc('finalize_email_change', {
+      p_token: trimmed,
+    });
+    if (finalizeError) {
+      throwRpcError(finalizeError);
+    }
 
     if (oldEmail && row.alreadyConfirmed !== true) {
       await this.email.send({

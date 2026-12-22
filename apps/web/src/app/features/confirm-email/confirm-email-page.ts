@@ -53,6 +53,7 @@ export class ConfirmEmailPage {
         maskedEmail: this.preview()?.maskedEmail,
       });
     } catch (error) {
+      this.confirmed.set(false);
       this.error.set(
         apiErrorMessage(error, 'Could not confirm this email change.'),
       );

@@ -64,8 +64,8 @@ export class LoginPage {
 
   protected async sendMagicLink(): Promise<void> {
     const currentEmail = this.magicLink().email.trim();
-    if (!currentEmail) {
-      this.error.set('Enter your email.');
+    if (!isValidEmail(currentEmail)) {
+      this.error.set('Enter a valid email.');
       return;
     }
     this.busy.set(true);
@@ -99,6 +99,16 @@ export class LoginPage {
 
   protected togglePassword(): void {
     this.passwordOpen.update((open) => !open);
+  }
+
+  protected async resendMagicLink(): Promise<void> {
+    await this.sendMagicLink();
+  }
+
+  protected useDifferentEmail(): void {
+    this.sentMessage.set(null);
+    this.error.set(null);
+    this.magicLink.set({ email: '' });
   }
 
   private nextPath(): string | null {
@@ -145,4 +155,8 @@ export class LoginPage {
       this.inviteBanner.set('Sign in to accept your organization invite.');
     }
   }
+}
+
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
