@@ -1,4 +1,8 @@
-<section class="card photos" aria-labelledby="property-photos-heading">
+<section
+  class="card photos"
+  aria-labelledby="property-photos-heading"
+  [attr.inert]="lightboxOpen() ? '' : null"
+>
   <div class="card__header">
     <div>
       <h2 class="card__title" id="property-photos-heading">Photos</h2>
@@ -17,12 +21,19 @@
     <p class="photos-empty">No photos yet.</p>
   } @else {
     <ul class="photo-grid">
-      @for (photo of photos(); track photo.id) {
+      @for (photo of photos(); track photo.id; let i = $index) {
         <li>
-          <img [src]="photo.url" alt="Property photo" />
           <button
             type="button"
-            class="btn btn--danger btn--sm"
+            class="photo-thumb"
+            [attr.aria-label]="'View photo ' + (i + 1) + ' of ' + photos().length"
+            (click)="openLightbox(i, $event)"
+          >
+            <img [src]="photo.url" alt="" />
+          </button>
+          <button
+            type="button"
+            class="btn btn--danger btn--sm photo-remove"
             [disabled]="busy()"
             (click)="removePhoto(photo.id)"
           >
@@ -52,3 +63,59 @@
     </span>
   </label>
 </section>
+
+@if (lightboxOpen() && lightboxPhoto(); as photo) {
+  <div class="lightbox">
+    <button
+      type="button"
+      class="lightbox-scrim"
+      tabindex="-1"
+      aria-label="Close photo viewer"
+      (click)="closeLightbox()"
+    ></button>
+    <div
+      #lightboxDialog
+      class="lightbox-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Property photo viewer"
+    >
+      <div class="lightbox-toolbar">
+        <p class="lightbox-count tabular">
+          {{ lightboxIndex()! + 1 }} of {{ photos().length }}
+        </p>
+        <button
+          type="button"
+          class="lightbox-close"
+          (click)="closeLightbox()"
+        >
+          <span class="visually-hidden">Close</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <img
+        class="lightbox-image"
+        [src]="photo.url"
+        [alt]="'Property photo ' + (lightboxIndex()! + 1) + ' of ' + photos().length"
+      />
+      @if (hasMultiplePhotos()) {
+        <div class="lightbox-nav">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="showPrevious()"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="showNext()"
+          >
+            Next
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
