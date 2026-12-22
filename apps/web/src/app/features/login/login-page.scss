@@ -1,50 +1,28 @@
-.login {
-  min-height: 100vh;
+.sent-hint {
+  margin-top: var(--space-3);
+  margin-bottom: 0;
+}
+
+.sent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.password-backup {
   display: grid;
-  place-items: center;
-  padding: var(--space-6);
-  background:
-    radial-gradient(ellipse at top, var(--brand-50), transparent 55%),
-    var(--bg-canvas);
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
 }
 
-.login-card {
-  width: min(420px, 100%);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  padding: var(--space-8);
+.password-backup .btn--ghost {
+  justify-self: start;
+  padding-left: 0;
 }
 
-.login-brand {
-  margin-bottom: var(--space-5);
-}
-
-.login-brand .brand-mark {
-  width: 32px;
-  height: 32px;
-  font-size: var(--text-xs);
-}
-
-h1 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-semibold);
-  line-height: var(--lh-2xl);
-}
-
-.lede {
-  margin: 0 0 var(--space-5);
-  color: var(--text-secondary);
-}
-
-form {
-  display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-5);
-}
-
-@media (max-width: 639px) {
-  .login-card {
-    padding: var(--space-6);
-  }
+.password-backup form {
+  margin-top: var(--space-2);
 }

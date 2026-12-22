@@ -60,20 +60,24 @@
 
     <div class="org-switcher">
       <label class="org-switcher__label" for="organization-select">Organization</label>
-      <select
-        id="organization-select"
-        class="select"
-        [value]="organizations.selectedOrganizationId() ?? ''"
-        (change)="onOrganizationChange($event)"
-      >
-        @for (membership of organizations.memberships(); track membership.organizationId) {
-          <option [value]="membership.organizationId">
-            {{ membership.organization.name }}
-          </option>
+      @if (organizations.memberships().length > 0) {
+        <select
+          id="organization-select"
+          class="select"
+          [value]="organizations.selectedOrganizationId() ?? ''"
+          (change)="onOrganizationChange($event)"
+        >
+          @for (membership of organizations.memberships(); track membership.organizationId) {
+            <option [value]="membership.organizationId">
+              {{ membership.organization.name }}
+            </option>
+          }
+        </select>
+        @if (organizations.selectedMembership(); as membership) {
+          <span class="badge badge--brand">{{ membership.role }}</span>
         }
-      </select>
-      @if (organizations.selectedMembership(); as membership) {
-        <span class="badge badge--brand">{{ membership.role }}</span>
+      } @else if (organizations.hasNoOrganizations()) {
+        <p class="org-switcher__empty">No organization</p>
       }
     </div>
 
@@ -87,6 +91,17 @@
       >
         Properties
       </a>
+      @if (organizations.isPlatformAdmin()) {
+        <p class="nav__group">Platform</p>
+        <a
+          routerLink="/admin"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="onDrawerNav()"
+        >
+          Organizations
+        </a>
+      }
     </nav>
 
     <div class="sidebar__footer">

@@ -41,6 +41,12 @@
   justify-self: start;
 }
 
+.org-switcher__empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .org-switcher__label,
 .nav__group {
   margin: 0;

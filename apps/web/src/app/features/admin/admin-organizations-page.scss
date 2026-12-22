@@ -1,0 +1,123 @@
+.issued {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.issued__title {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.issued__note,
+.issued__status,
+.issued__url,
+.muted,
+.public-lede {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.issued__url {
+  margin-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.issued__actions,
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.badge--warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.admin-table {
+  overflow: visible;
+}
+
+.manage {
+  position: relative;
+}
+
+.manage summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.manage summary::-webkit-details-marker {
+  display: none;
+}
+
+.manage__menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 12rem;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.admin-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: var(--bg-overlay);
+}
+
+.admin-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 50;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  width: min(420px, 100vw);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.admin-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-drawer h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.public-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-medium);
+}

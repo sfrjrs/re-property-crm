@@ -62,4 +62,132 @@ export interface SessionUser {
 export interface MeResponse {
   user: SessionUser;
   memberships: OrganizationMembership[];
+  isPlatformAdmin: boolean;
+}
+
+export type EmailStatus = 'sent' | 'not_sent';
+
+export type InvitePreviewStatus =
+  | 'pending'
+  | 'accepted'
+  | 'expired'
+  | 'revoked'
+  | 'not_found';
+
+export interface InvitePreview {
+  status: InvitePreviewStatus;
+  organizationName?: string | null;
+  maskedEmail?: string | null;
+}
+
+export interface AcceptInviteResponse {
+  status: 'accepted';
+  organizationId: string;
+  organizationName: string | null;
+  role: MemberRole;
+}
+
+export type AdminInviteStatus = 'accepted' | 'pending' | 'expired' | 'revoked';
+
+export type PreviousOwnerDisposition = 'keep_admin' | 'remove';
+
+export interface AdminOrganizationOwner {
+  userId: string | null;
+  email: string | null;
+  name: string | null;
+}
+
+export interface AdminPendingEmailChange {
+  id: string;
+  newEmail: string;
+  expiresAt: string;
+}
+
+export interface AdminPendingTransfer {
+  inviteId: string;
+  email: string;
+  name: string | null;
+  expiresAt: string;
+  previousOwnerDisposition: PreviousOwnerDisposition | null;
+}
+
+export interface AdminOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  owner: AdminOrganizationOwner;
+  inviteStatus: AdminInviteStatus;
+  inviteId: string | null;
+  inviteExpiresAt: string | null;
+  pendingEmailChange: AdminPendingEmailChange | null;
+  pendingTransfer: AdminPendingTransfer | null;
+  memberCount: number;
+  ownerBelongsToMultipleOrganizations: boolean;
+}
+
+export interface CreateOrganizationInput {
+  name: string;
+  ownerEmail: string;
+  ownerName?: string;
+}
+
+export interface CreateOrganizationResponse {
+  organizationId: string;
+  inviteId: string;
+  inviteLink: string;
+  emailStatus: EmailStatus;
+  ownerBelongsToMultipleOrganizations: boolean;
+}
+
+export interface InviteLinkResponse {
+  inviteId: string;
+  inviteLink: string;
+  emailStatus: EmailStatus;
+}
+
+export interface UpdateOwnerNameInput {
+  name: string;
+}
+
+export interface OwnerEmailChangeInput {
+  newEmail: string;
+}
+
+export interface OwnerEmailChangeResponse {
+  changeId?: string;
+  inviteId?: string;
+  confirmLink?: string;
+  inviteLink?: string;
+  emailStatus: EmailStatus;
+  ownerBelongsToMultipleOrganizations: boolean;
+}
+
+export interface EmailChangeLinkResponse {
+  changeId: string;
+  confirmLink: string;
+  emailStatus: EmailStatus;
+}
+
+export interface OwnerTransferInput {
+  email: string;
+  name?: string;
+  previousOwner?: PreviousOwnerDisposition;
+}
+
+export interface OwnerTransferResponse {
+  inviteId: string;
+  inviteLink: string;
+  emailStatus: EmailStatus;
+  kind: 'initial' | 'transfer';
+  ownerBelongsToMultipleOrganizations: boolean;
+}
+
+export interface EmailChangePreview {
+  status: 'pending' | 'confirmed' | 'expired' | 'canceled' | 'not_found';
+  maskedEmail?: string | null;
+}
+
+export interface ConfirmEmailChangeResponse {
+  status: 'confirmed';
 }

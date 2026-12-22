@@ -1,28 +1,43 @@
 import { computed, Service, signal } from '@angular/core';
-import type { Session } from '@supabase/supabase-js';
+import type { EmailOtpType, Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase.client';
 
 @Service()
 export class AuthService {
   private readonly sessionSignal = signal<Session | null>(null);
+  private readonly readyPromise: Promise<void>;
+  private resolveReady: () => void = () => undefined;
 
   readonly session = this.sessionSignal.asReadonly();
   readonly isConfigured = isSupabaseConfigured;
   readonly isSignedIn = computed(() => Boolean(this.sessionSignal()));
   readonly userId = computed(() => this.sessionSignal()?.user.id ?? null);
+  readonly sessionEmail = computed(
+    () => this.sessionSignal()?.user.email ?? null,
+  );
 
   constructor() {
+    this.readyPromise = new Promise<void>((resolve) => {
+      this.resolveReady = resolve;
+    });
+
     if (!supabase) {
+      this.resolveReady();
       return;
     }
 
     void supabase.auth.getSession().then(({ data }) => {
       this.sessionSignal.set(data.session);
+      this.resolveReady();
     });
 
     supabase.auth.onAuthStateChange((_event, session) => {
       this.sessionSignal.set(session);
     });
+  }
+
+  whenReady(): Promise<void> {
+    return this.readyPromise;
   }
 
   async signIn(email: string, password: string): Promise<string | null> {
@@ -32,6 +47,50 @@ export class AuthService {
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return error?.message ?? null;
+  }
+
+  async sendMagicLink(email: string, redirectTo: string): Promise<void> {
+    if (!supabase) {
+      throw new Error(
+        'Add your Supabase URL and publishable key in apps/web/src/environments/environment.ts.',
+      );
+    }
+
+    await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: redirectTo,
+      },
+    });
+  }
+
+  async verifyOtp(tokenHash: string, type: string): Promise<string | null> {
+    if (!supabase) {
+      return 'Sign-in is not configured.';
+    }
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type as EmailOtpType,
+    });
+    return error?.message ?? null;
+  }
+
+  async exchangeCode(code: string): Promise<string | null> {
+    if (!supabase) {
+      return 'Sign-in is not configured.';
+    }
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    return error?.message ?? null;
+  }
+
+  async refreshSession(): Promise<Session | null> {
+    if (!supabase) {
+      return null;
+    }
+    const { data } = await supabase.auth.getSession();
+    this.sessionSignal.set(data.session);
+    return data.session;
   }
 
   async signOut(): Promise<void> {

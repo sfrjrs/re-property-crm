@@ -20,7 +20,7 @@ import { OrganizationService } from '../../core/organization.service';
   styleUrl: './properties-page.scss',
 })
 export class PropertiesPage {
-  private readonly organizations = inject(OrganizationService);
+  protected readonly organizations = inject(OrganizationService);
 
   private readonly searchInput =
     viewChild<ElementRef<HTMLInputElement>>('searchInput');
