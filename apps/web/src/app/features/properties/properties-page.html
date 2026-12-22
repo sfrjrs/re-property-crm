@@ -1,0 +1,31 @@
+<header class="page-header">
+  <div>
+    <h1>Properties</h1>
+    <p>Addresses managed by the selected organization.</p>
+  </div>
+  <a routerLink="/properties/new" class="add">Add property</a>
+</header>
+
+@if (properties.hasValue()) {
+  @if (properties.value()!.length === 0) {
+    <p class="empty">No properties yet for this organization.</p>
+  } @else {
+    <ul>
+      @for (property of properties.value()!; track property.id) {
+        <li>
+          <a [routerLink]="['/properties', property.id]">
+            <strong>{{ property.name }}</strong>
+            <span>
+              {{ property.addressLine1 }}, {{ property.city }}, {{ property.region }}
+              {{ property.postalCode }}
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+} @else if (properties.error()) {
+  <p class="error" role="alert">Could not load properties for this organization.</p>
+} @else if (properties.isLoading()) {
+  <p class="empty">Loading properties…</p>
+}

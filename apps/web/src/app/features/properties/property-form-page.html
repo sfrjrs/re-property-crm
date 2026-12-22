@@ -1,0 +1,92 @@
+<header class="page-header">
+  <a routerLink="/properties" class="back">← Properties</a>
+  <h1>{{ pageTitle() }}</h1>
+  @if (!isCreate()) {
+    <p>Update the address and manage photos for this listing.</p>
+  } @else {
+    <p>Enter the address for a new property. You can add photos after saving.</p>
+  }
+</header>
+
+@if (!isCreate() && detail.isLoading()) {
+  <p class="muted">Loading property…</p>
+} @else if (!isCreate() && detail.error()) {
+  <p class="error" role="alert">Could not load this property.</p>
+} @else {
+  <form class="card" (submit)="$event.preventDefault(); save()">
+    <label for="property-name">Name</label>
+    <input id="property-name" type="text" [formField]="propertyForm.name" />
+
+    <label class="address-field" for="property-address">
+      Address line 1
+      <div class="address-autocomplete">
+        <input
+          id="property-address"
+          type="text"
+          [formField]="propertyForm.addressLine1"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="addressSuggestionsOpen()"
+          aria-controls="property-address-suggestions"
+          (input)="onAddressInput($event)"
+          (focus)="onAddressFocus()"
+          (blur)="onAddressBlur()"
+        />
+      @if (addressSuggestionsOpen()) {
+        <ul
+          id="property-address-suggestions"
+          class="address-suggestions"
+          role="listbox"
+        >
+          @if (addressSuggestionsLoading() && addressSuggestions().length === 0) {
+            <li class="address-suggestion muted" role="status">Searching…</li>
+          }
+          @for (suggestion of addressSuggestions(); track suggestion.id) {
+            <li role="option">
+              <button
+                type="button"
+                class="address-suggestion"
+                (mousedown)="$event.preventDefault(); selectAddressSuggestion(suggestion)"
+              >
+                {{ suggestion.label }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      </div>
+    </label>
+
+    <label for="property-city">City</label>
+    <input id="property-city" type="text" [formField]="propertyForm.city" />
+
+    <label for="property-region">State / region</label>
+    <input id="property-region" type="text" [formField]="propertyForm.region" />
+
+    <label for="property-postal">Postal code</label>
+    <input
+      id="property-postal"
+      type="text"
+      [formField]="propertyForm.postalCode"
+    />
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="actions">
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Saving…' : isCreate() ? 'Create property' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+
+  @if (!isCreate() && propertyId()) {
+    <app-property-photos
+      [propertyId]="propertyId()!"
+      [photos]="photos()"
+      (refreshed)="onPhotosRefreshed($event)"
+    />
+  }
+}

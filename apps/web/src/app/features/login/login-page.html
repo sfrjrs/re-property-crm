@@ -1,0 +1,44 @@
+<main class="login">
+  <section class="card">
+    <p class="eyebrow">RE Property CRM</p>
+    <h1>Sign in to your organization</h1>
+    <p class="lede">
+      Manage properties for one management company at a time. Each
+      organization stays isolated.
+    </p>
+
+    @if (!configured) {
+      <p class="notice">
+        Add your Supabase URL and publishable key to
+        <code>apps/web/src/environments/environment.ts</code>, then restart the
+        web app.
+      </p>
+    }
+
+    <form (submit)="$event.preventDefault(); signIn()">
+      <label for="login-email">Email</label>
+      <input
+        id="login-email"
+        type="email"
+        autocomplete="email"
+        [formField]="credentialsForm.email"
+      />
+
+      <label for="login-password">Password</label>
+      <input
+        id="login-password"
+        type="password"
+        autocomplete="current-password"
+        [formField]="credentialsForm.password"
+      />
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" [disabled]="busy() || !configured">
+        {{ busy() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </section>
+</main>

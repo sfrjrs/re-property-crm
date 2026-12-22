@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+coverage/
+.env
+.env.local
+apps/api/.env
+apps/web/.env
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

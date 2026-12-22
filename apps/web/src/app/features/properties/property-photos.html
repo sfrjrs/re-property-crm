@@ -1,0 +1,44 @@
+<section class="photos" aria-labelledby="property-photos-heading">
+  <div class="photos-header">
+    <h2 id="property-photos-heading">Photos</h2>
+    <p>Add up to {{ maxPhotos }} images. Location and camera metadata are removed when you upload.</p>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <ul class="photo-grid">
+    @for (photo of photos(); track photo.id) {
+      <li>
+        <img [src]="photo.url" alt="Property photo" />
+        <button
+          type="button"
+          class="remove"
+          [disabled]="busy()"
+          (click)="removePhoto(photo.id)"
+        >
+          Remove
+        </button>
+      </li>
+    }
+  </ul>
+
+  <label class="upload">
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      [disabled]="busy() || photos().length >= maxPhotos"
+      (change)="onFileSelected($event)"
+    />
+    <span>
+      @if (photos().length >= maxPhotos) {
+        Maximum number of photos reached.
+      } @else if (busy()) {
+        Uploading…
+      } @else {
+        Choose photo
+      }
+    </span>
+  </label>
+</section>

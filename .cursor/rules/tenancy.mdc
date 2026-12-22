@@ -1,0 +1,12 @@
+---
+description: Organization isolation and domain naming for the property CRM
+alwaysApply: true
+---
+
+# Tenancy
+
+- The SaaS customer is an `organization`. The renter is a `resident`.
+- Every tenant-owned table includes `organization_id`.
+- Keep RLS enabled. User requests query Supabase with the caller's access token.
+- Never expose `SUPABASE_SECRET_KEY` to Angular.
+- After switching organizations, reload tenant data. Do not reuse the previous organization's list.

@@ -1,0 +1,15 @@
+# Local Supabase needs Docker Desktop, which is not installed on this machine yet.
+# Until then, apply supabase/migrations to a hosted Supabase project.
+
+project_id = "re-property-crm"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+
+[studio]
+enabled = true
+port = 54323

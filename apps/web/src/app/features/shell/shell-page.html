@@ -1,0 +1,24 @@
+<div class="shell">
+  <aside>
+    <p class="brand">RE Property CRM</p>
+    <label for="organization-select">Organization</label>
+    <select
+      id="organization-select"
+      [value]="organizations.selectedOrganizationId() ?? ''"
+      (change)="onOrganizationChange($event)"
+    >
+      @for (membership of organizations.memberships(); track membership.organizationId) {
+        <option [value]="membership.organizationId">
+          {{ membership.organization.name }}
+        </option>
+      }
+    </select>
+    <nav aria-label="Primary">
+      <a routerLink="/properties" routerLinkActive="active">Properties</a>
+    </nav>
+    <button type="button" (click)="signOut()">Sign out</button>
+  </aside>
+  <section class="content">
+    <router-outlet />
+  </section>
+</div>
