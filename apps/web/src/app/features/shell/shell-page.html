@@ -1,24 +1,113 @@
-<div class="shell">
-  <aside>
-    <p class="brand">RE Property CRM</p>
-    <label for="organization-select">Organization</label>
-    <select
-      id="organization-select"
-      [value]="organizations.selectedOrganizationId() ?? ''"
-      (change)="onOrganizationChange($event)"
+<div class="shell" [class.shell--drawer-open]="drawerOpen()">
+  <a
+    class="skip-link"
+    href="#main"
+    [attr.inert]="backgroundInert() ? '' : null"
+    (click)="skipToContent($event)"
+  >Skip to content</a>
+
+  <header class="topbar" [attr.inert]="backgroundInert() ? '' : null">
+    <div class="brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
+    <button
+      #menuButton
+      type="button"
+      class="menu-btn"
+      [attr.aria-expanded]="drawerOpen()"
+      aria-controls="app-drawer"
+      (click)="toggleDrawer()"
     >
-      @for (membership of organizations.memberships(); track membership.organizationId) {
-        <option [value]="membership.organizationId">
-          {{ membership.organization.name }}
-        </option>
+      <span class="visually-hidden">{{ drawerOpen() ? 'Close menu' : 'Menu' }}</span>
+      <span aria-hidden="true">☰</span>
+    </button>
+  </header>
+
+  @if (drawerOpen()) {
+    <button
+      type="button"
+      class="scrim"
+      tabindex="-1"
+      aria-label="Close menu"
+      (click)="closeDrawer()"
+    ></button>
+  }
+
+  <aside
+    #drawer
+    id="app-drawer"
+    class="sidebar"
+    [class.sidebar--open]="drawerOpen()"
+    [attr.inert]="drawerInert() ? '' : null"
+    [attr.role]="mobileDrawerOpen() ? 'dialog' : null"
+    [attr.aria-modal]="mobileDrawerOpen() ? 'true' : null"
+    [attr.aria-label]="mobileDrawerOpen() ? 'Navigation menu' : null"
+  >
+    <button
+      type="button"
+      class="drawer-close"
+      (click)="closeDrawer()"
+    >
+      <span class="visually-hidden">Close menu</span>
+      <span aria-hidden="true">×</span>
+    </button>
+
+    <div class="sidebar__brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
+
+    <div class="org-switcher">
+      <label class="org-switcher__label" for="organization-select">Organization</label>
+      <select
+        id="organization-select"
+        class="select"
+        [value]="organizations.selectedOrganizationId() ?? ''"
+        (change)="onOrganizationChange($event)"
+      >
+        @for (membership of organizations.memberships(); track membership.organizationId) {
+          <option [value]="membership.organizationId">
+            {{ membership.organization.name }}
+          </option>
+        }
+      </select>
+      @if (organizations.selectedMembership(); as membership) {
+        <span class="badge badge--brand">{{ membership.role }}</span>
       }
-    </select>
-    <nav aria-label="Primary">
-      <a routerLink="/properties" routerLinkActive="active">Properties</a>
+    </div>
+
+    <nav class="nav" aria-label="Primary">
+      <p class="nav__group">Portfolio</p>
+      <a
+        routerLink="/properties"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (click)="onDrawerNav()"
+      >
+        Properties
+      </a>
     </nav>
-    <button type="button" (click)="signOut()">Sign out</button>
+
+    <div class="sidebar__footer">
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
+        <span class="account__email">{{ userEmail() }}</span>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="signOut()">
+        Sign out
+      </button>
+    </div>
   </aside>
-  <section class="content">
-    <router-outlet />
-  </section>
+
+  <main
+    id="main"
+    class="content"
+    tabindex="-1"
+    [attr.inert]="backgroundInert() ? '' : null"
+  >
+    <div class="content-inner">
+      <router-outlet />
+    </div>
+  </main>
 </div>

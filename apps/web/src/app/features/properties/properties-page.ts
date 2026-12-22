@@ -1,5 +1,13 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Property } from '@re-property-crm/shared';
 import { environment } from '../../../environments/environment';
@@ -14,6 +22,19 @@ import { OrganizationService } from '../../core/organization.service';
 export class PropertiesPage {
   private readonly organizations = inject(OrganizationService);
 
+  private readonly searchInput =
+    viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
+  protected readonly searchQuery = signal('');
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
+
+  constructor() {
+    effect(() => {
+      this.organizations.selectedOrganizationId();
+      this.searchQuery.set('');
+    });
+  }
+
   protected readonly properties = httpResource<Property[]>(() => {
     const organizationId = this.organizations.selectedOrganizationId();
     if (!organizationId) {
@@ -21,4 +42,40 @@ export class PropertiesPage {
     }
     return `${environment.apiBaseUrl}/properties`;
   });
+
+  protected readonly filteredProperties = computed(() => {
+    const list = this.properties.hasValue() ? this.properties.value()! : [];
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) {
+      return list;
+    }
+    return list.filter((property) =>
+      [
+        property.name,
+        property.addressLine1,
+        property.city,
+        property.region,
+        property.postalCode,
+      ].some((value) => value.toLowerCase().includes(query)),
+    );
+  });
+
+  protected readonly countLabel = computed(() => {
+    const total = this.properties.hasValue() ? this.properties.value()!.length : 0;
+    const shown = this.filteredProperties().length;
+    const noun = total === 1 ? 'property' : 'properties';
+    if (this.searchQuery().trim() && shown !== total) {
+      return `${shown} of ${total} ${noun}`;
+    }
+    return `${total} ${noun}`;
+  });
+
+  protected onSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected clearSearch(): void {
+    this.searchQuery.set('');
+    setTimeout(() => this.searchInput()?.nativeElement.focus(), 0);
+  }
 }

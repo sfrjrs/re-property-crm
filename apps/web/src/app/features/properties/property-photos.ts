@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import {
+  afterNextRender,
   Component,
+  ElementRef,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -19,6 +22,8 @@ const MAX_PHOTOS = 5;
 })
 export class PropertyPhotos {
   private readonly http = inject(HttpClient);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
 
   readonly propertyId = input.required<string>();
   readonly photos = input.required<PropertyPhoto[]>();
@@ -65,6 +70,7 @@ export class PropertyPhotos {
   }
 
   protected async removePhoto(photoId: string): Promise<void> {
+    const removedIndex = this.photos().findIndex((photo) => photo.id === photoId);
     this.busy.set(true);
     this.error.set(null);
 
@@ -75,10 +81,30 @@ export class PropertyPhotos {
         ),
       );
       this.refreshed.emit(updated);
+      this.busy.set(false);
+      this.focusAfterRemoval(removedIndex, updated.photos.length);
     } catch {
       this.error.set('Could not remove this photo.');
-    } finally {
       this.busy.set(false);
     }
+  }
+
+  private focusAfterRemoval(removedIndex: number, remaining: number): void {
+    afterNextRender(
+      () => {
+        const root = this.host.nativeElement as HTMLElement;
+        if (remaining > 0) {
+          const buttons = [
+            ...root.querySelectorAll('.photo-grid button'),
+          ] as HTMLButtonElement[];
+          const next =
+            buttons[Math.min(Math.max(removedIndex, 0), buttons.length - 1)];
+          next?.focus();
+          return;
+        }
+        (root.querySelector('.upload input') as HTMLInputElement | null)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }
