@@ -11,6 +11,8 @@ export const authGuard: CanActivateFn = async () => {
     return router.createUrlTree(['/login']);
   }
 
+  await auth.whenReady();
+
   if (auth.isSignedIn()) {
     return true;
   }

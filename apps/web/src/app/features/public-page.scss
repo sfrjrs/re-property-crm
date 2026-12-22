@@ -1,0 +1,55 @@
+.public-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background:
+    radial-gradient(ellipse at top, var(--brand-50), transparent 55%),
+    var(--bg-canvas);
+}
+
+.public-card {
+  width: min(440px, 100%);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-8);
+}
+
+.public-brand {
+  margin-bottom: var(--space-5);
+}
+
+.public-brand .brand-mark {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-xs);
+}
+
+.public-card h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-2xl);
+}
+
+.public-lede {
+  margin: 0 0 var(--space-5);
+  color: var(--text-secondary);
+}
+
+.public-card form,
+.public-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.public-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (max-width: 639px) {
+  .public-card {
+    padding: var(--space-6);
+  }
+}

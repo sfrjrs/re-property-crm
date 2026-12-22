@@ -1,0 +1,233 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-header__title">Organizations</h1>
+    <p class="page-header__subtitle">Create organizations and manage owner invites.</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="btn btn--primary" (click)="openCreate()">
+      Add organization
+    </button>
+  </div>
+</header>
+
+@if (issuedLink(); as issued) {
+  <div class="issued card" role="status">
+    <div>
+      <p class="issued__title">{{ issued.title }}</p>
+      @if (issued.emailStatus === 'not_sent') {
+        <p class="issued__status">
+          <span class="badge badge--neutral">not sent</span>
+          Email was not sent. Copy the link and share it with the recipient.
+        </p>
+      }
+      <p class="issued__url mono">{{ issued.url }}</p>
+    </div>
+    <div class="issued__actions">
+      <button type="button" class="btn btn--secondary btn--sm" (click)="copyIssuedLink()">
+        {{ copied() ? 'Copied' : 'Copy' }}
+      </button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="dismissLink()">
+        Dismiss
+      </button>
+    </div>
+  </div>
+}
+
+@if (error()) {
+  <p class="alert alert--danger" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <div class="card" aria-busy="true">
+    <span class="visually-hidden">Loading organizations…</span>
+    <p class="page-header__subtitle">Loading organizations…</p>
+  </div>
+} @else if (organizations().length === 0) {
+  <div class="card">
+    <div class="empty-state">
+      <h2 class="empty-state__title">No organizations yet</h2>
+      <p class="empty-state__text">Add an organization and invite its owner.</p>
+      <button type="button" class="btn btn--primary" (click)="openCreate()">
+        Add organization
+      </button>
+    </div>
+  </div>
+} @else {
+  <div class="card table-card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Organization</th>
+          <th scope="col">Owner</th>
+          <th scope="col">Invite</th>
+          <th scope="col">Created</th>
+          <th scope="col">Pending change</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (org of organizations(); track org.id) {
+          <tr>
+            <td class="table__primary-cell table__primary" data-label="Organization">
+              {{ org.name }}
+            </td>
+            <td data-label="Owner">
+              {{ org.owner.name || '—' }}
+              <div class="muted">{{ org.owner.email || '—' }}</div>
+            </td>
+            <td data-label="Invite">{{ inviteLabel(org) }}</td>
+            <td data-label="Created">{{ formatDate(org.createdAt) }}</td>
+            <td data-label="Pending change">{{ pendingLabel(org) }}</td>
+            <td data-label="Actions">
+              <div class="row-actions">
+                @if (org.inviteStatus === 'pending' && org.inviteId) {
+                  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="resendInvite(org)">
+                    Resend
+                  </button>
+                }
+                @if (org.inviteStatus === 'expired' && org.inviteId) {
+                  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="resendInvite(org)">
+                    Send new invite
+                  </button>
+                }
+                @if ((org.inviteStatus === 'pending' || org.inviteStatus === 'expired') && org.inviteId) {
+                  <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="revokeInvite(org)">
+                    Revoke
+                  </button>
+                }
+                @if (org.pendingEmailChange) {
+                  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="resendEmailChange(org)">
+                    Resend email change
+                  </button>
+                  <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="cancelEmailChange(org)">
+                    Cancel email change
+                  </button>
+                }
+                @if (org.pendingTransfer) {
+                  <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="resendTransfer(org)">
+                    {{ transferExpired(org) ? 'Send new invite' : 'Resend transfer' }}
+                  </button>
+                  <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="revokeTransfer(org)">
+                    Revoke transfer
+                  </button>
+                }
+                <details class="manage">
+                  <summary class="btn btn--ghost btn--sm">Manage owner</summary>
+                  <div class="manage__menu">
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openManage(org, 'edit-name')">
+                      Edit owner name
+                    </button>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openManage(org, 'change-email')">
+                      Change owner email
+                    </button>
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="openManage(org, 'transfer')">
+                      Transfer ownership
+                    </button>
+                  </div>
+                </details>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (drawerMode()) {
+  <button type="button" class="admin-scrim" aria-label="Close panel" (click)="closeDrawer()"></button>
+  <aside class="admin-drawer" role="dialog" aria-modal="true" [attr.aria-label]="drawerTitle()">
+    <header class="admin-drawer__header">
+      <h2>{{ drawerTitle() }}</h2>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="closeDrawer()">Close</button>
+    </header>
+
+    @if (formError()) {
+      <p class="alert alert--danger" role="alert">{{ formError() }}</p>
+    }
+
+    @if (drawerMode() === 'create') {
+      <form class="public-stack" (submit)="$event.preventDefault(); createOrganization()">
+        <div class="field">
+          <label for="org-name">Organization name</label>
+          <input id="org-name" class="input" [value]="orgName()" (input)="setOrgName($event)" />
+        </div>
+        <div class="field">
+          <label for="owner-email">Owner email</label>
+          <input id="owner-email" class="input" type="email" [value]="ownerEmail()" (input)="setOwnerEmail($event)" />
+        </div>
+        <div class="field">
+          <label for="owner-name">Owner name <span class="muted">(optional)</span></label>
+          <input id="owner-name" class="input" [value]="ownerName()" (input)="setOwnerName($event)" />
+        </div>
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Creating…' : 'Create and invite' }}
+        </button>
+      </form>
+    }
+
+    @if (drawerMode() === 'edit-name') {
+      <form class="public-stack" (submit)="$event.preventDefault(); saveOwnerName()">
+        <div class="field">
+          <label for="edit-owner-name">Owner name</label>
+          <input id="edit-owner-name" class="input" [value]="ownerName()" (input)="setOwnerName($event)" />
+        </div>
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">Save name</button>
+      </form>
+    }
+
+    @if (drawerMode() === 'change-email') {
+      <form class="public-stack" (submit)="$event.preventDefault(); changeOwnerEmail()">
+        @if (activeOrg()?.ownerBelongsToMultipleOrganizations) {
+          <p class="alert alert--warning" role="status">
+            This owner belongs to more than one organization. Changing the sign-in email affects every organization they belong to.
+          </p>
+        }
+        <div class="field">
+          <label for="new-owner-email">New owner email</label>
+          <input id="new-owner-email" class="input" type="email" [value]="newEmail()" (input)="setNewEmail($event)" />
+        </div>
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">Start email change</button>
+      </form>
+    }
+
+    @if (drawerMode() === 'transfer') {
+      <form class="public-stack" (submit)="$event.preventDefault(); transferOwnership()">
+        <div class="field">
+          <label for="transfer-email">New owner email</label>
+          <input id="transfer-email" class="input" type="email" [value]="transferEmail()" (input)="setTransferEmail($event)" />
+        </div>
+        <div class="field">
+          <label for="transfer-name">New owner name <span class="muted">(optional)</span></label>
+          <input id="transfer-name" class="input" [value]="transferName()" (input)="setTransferName($event)" />
+        </div>
+        @if (activeOrg()?.inviteStatus === 'accepted') {
+          <fieldset class="choice">
+            <legend>Previous owner</legend>
+            <label>
+              <input
+                type="radio"
+                name="previous-owner"
+                value="keep_admin"
+                [checked]="previousOwner() === 'keep_admin'"
+                (change)="previousOwner.set('keep_admin')"
+              />
+              Keep as admin
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="previous-owner"
+                value="remove"
+                [checked]="previousOwner() === 'remove'"
+                (change)="previousOwner.set('remove')"
+              />
+              Remove from organization
+            </label>
+          </fieldset>
+        }
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">Send transfer invite</button>
+      </form>
+    }
+  </aside>
+}

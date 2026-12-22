@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
@@ -6,6 +7,25 @@ export const routes: Routes = [
     path: 'login',
     loadComponent: () =>
       import('./features/login/login-page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'auth/callback',
+    loadComponent: () =>
+      import('./features/auth-callback/auth-callback-page').then(
+        (m) => m.AuthCallbackPage,
+      ),
+  },
+  {
+    path: 'invite/:token',
+    loadComponent: () =>
+      import('./features/invite/invite-page').then((m) => m.InvitePage),
+  },
+  {
+    path: 'confirm-email/:token',
+    loadComponent: () =>
+      import('./features/confirm-email/confirm-email-page').then(
+        (m) => m.ConfirmEmailPage,
+      ),
   },
   {
     path: '',
@@ -33,6 +53,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/properties/property-form-page').then(
             (m) => m.PropertyFormPage,
+          ),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/admin-organizations-page').then(
+            (m) => m.AdminOrganizationsPage,
           ),
       },
     ],

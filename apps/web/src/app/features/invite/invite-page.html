@@ -1,0 +1,89 @@
+<main class="public-page">
+  <section class="public-card card">
+    <div class="public-brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
+
+    @if (loading() || !sessionReady()) {
+      <h1>Organization invite</h1>
+      <p class="public-lede" role="status">Loading invite…</p>
+    } @else if (loadError()) {
+      <h1>Invite unavailable</h1>
+      <p class="alert alert--danger" role="alert">{{ loadError() }}</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (status() === 'not_found') {
+      <h1>Invite not found</h1>
+      <p class="public-lede">This invite link is invalid or is no longer available.</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (status() === 'expired') {
+      <h1>Invite expired</h1>
+      <p class="public-lede">
+        This invite to {{ preview()?.organizationName || 'the organization' }} has expired.
+        Ask a platform admin to send a new invite.
+      </p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (status() === 'revoked') {
+      <h1>Invite revoked</h1>
+      <p class="public-lede">This invite is no longer valid.</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (status() === 'accepted') {
+      <h1>Invite already accepted</h1>
+      <p class="public-lede">
+        This invite to {{ preview()?.organizationName || 'the organization' }} has already been accepted.
+      </p>
+      @if (signedIn()) {
+        <a routerLink="/properties" class="btn btn--primary">Go to properties</a>
+      } @else {
+        <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+      }
+    } @else {
+      <h1>Join {{ preview()?.organizationName || 'your organization' }}</h1>
+      <p class="public-lede">
+        This invite was sent to {{ preview()?.maskedEmail || 'the invited email' }}.
+      </p>
+
+      @if (emailMismatch()) {
+        <p class="alert alert--warning" role="status">
+          You are signed in as {{ sessionEmail() || 'a different account' }}.
+          Sign out and use the invited email to accept this invite.
+        </p>
+        <button type="button" class="btn btn--primary btn--block" (click)="signOut()">
+          Sign out
+        </button>
+      } @else if (signedIn()) {
+        <p class="public-lede">
+          Signed in as {{ sessionEmail() || 'your account' }}.
+        </p>
+        @if (error()) {
+          <p class="alert alert--danger" role="alert">{{ error() }}</p>
+        }
+        <button
+          type="button"
+          class="btn btn--primary btn--block"
+          [disabled]="busy()"
+          (click)="accept()"
+        >
+          {{ busy() ? 'Accepting…' : 'Accept invite' }}
+        </button>
+      } @else if (sentMessage()) {
+        <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
+      } @else {
+        @if (error()) {
+          <p class="alert alert--danger" role="alert">{{ error() }}</p>
+        }
+        @if (!configured) {
+          <p class="alert alert--warning" role="status">Sign-in is not configured.</p>
+        }
+        <button
+          type="button"
+          class="btn btn--primary btn--block"
+          [disabled]="busy() || !configured"
+          (click)="sendMagicLink()"
+        >
+          {{ busy() ? 'Sending link…' : 'Email me a sign-in link' }}
+        </button>
+      }
+    }
+  </section>
+</main>

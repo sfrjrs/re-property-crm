@@ -1,0 +1,20 @@
+<main class="public-page">
+  <section class="public-card card">
+    <div class="public-brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
+    <h1>Signing you in</h1>
+
+    @if (busy()) {
+      <p class="public-lede" role="status">Completing sign-in…</p>
+    }
+
+    @if (error()) {
+      <p class="alert alert--danger" role="alert">{{ error() }}</p>
+      <p class="callback-help">
+        <a routerLink="/login">Back to sign in</a>
+      </p>
+    }
+  </section>
+</main>

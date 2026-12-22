@@ -13,8 +13,8 @@ Multi-tenant property management CRM. Each management company is an organization
 ## Setup
 
 1. Create a Supabase project.
-2. Apply `supabase/migrations/20261220010000_init_crm.sql` in the SQL editor.
-3. Copy `apps/api/.env.example` to `apps/api/.env` and fill in the project URL and keys.
+2. Apply every file in `supabase/migrations/` in timestamp order, including `20261222120000_invite_onboarding.sql`.
+3. Copy `apps/api/.env.example` to `apps/api/.env` and fill in the project URL, publishable key, secret key, and optional invite-email settings.
 4. Put the project URL and publishable key in `apps/web/src/environments/environment.ts`.
 5. Create Auth users, then adapt and run `supabase/seed.example.sql`.
 6. Install and start:

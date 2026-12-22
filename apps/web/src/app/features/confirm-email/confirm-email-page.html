@@ -1,0 +1,53 @@
+<main class="public-page">
+  <section class="public-card card">
+    <div class="public-brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
+
+    @if (loading()) {
+      <h1>Confirm email</h1>
+      <p class="public-lede" role="status">Loading…</p>
+    } @else if (loadError()) {
+      <h1>Confirmation unavailable</h1>
+      <p class="alert alert--danger" role="alert">{{ loadError() }}</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (preview()?.status === 'not_found') {
+      <h1>Link not found</h1>
+      <p class="public-lede">This confirmation link is invalid or is no longer available.</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (preview()?.status === 'expired') {
+      <h1>Link expired</h1>
+      <p class="public-lede">
+        This email change link has expired. Ask a platform admin to send a new confirmation.
+      </p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (preview()?.status === 'canceled') {
+      <h1>Email change canceled</h1>
+      <p class="public-lede">This email change is no longer pending.</p>
+      <a routerLink="/login" class="btn btn--secondary">Go to sign in</a>
+    } @else if (confirmed() || preview()?.status === 'confirmed') {
+      <h1>Email confirmed</h1>
+      <p class="alert alert--success" role="status">
+        Your sign-in email is now {{ preview()?.maskedEmail || 'updated' }}.
+      </p>
+      <a routerLink="/login" class="btn btn--primary">Sign in</a>
+    } @else {
+      <h1>Confirm your new email</h1>
+      <p class="public-lede">
+        Confirm {{ preview()?.maskedEmail || 'the new address' }} as your sign-in email.
+      </p>
+      @if (error()) {
+        <p class="alert alert--danger" role="alert">{{ error() }}</p>
+      }
+      <button
+        type="button"
+        class="btn btn--primary btn--block"
+        [disabled]="busy()"
+        (click)="confirm()"
+      >
+        {{ busy() ? 'Confirming…' : 'Confirm email' }}
+      </button>
+    }
+  </section>
+</main>

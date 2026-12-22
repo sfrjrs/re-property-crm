@@ -43,9 +43,16 @@ export class OrganizationsService {
         },
       }));
 
+    const { data: isPlatformAdmin, error: adminError } =
+      await client.rpc('is_platform_admin');
+    if (adminError) {
+      throw new InternalServerErrorException(adminError.message);
+    }
+
     return {
       user: { id: user.id, email: user.email },
       memberships,
+      isPlatformAdmin: isPlatformAdmin === true,
     };
   }
 }

@@ -4,11 +4,27 @@
     <p class="page-header__subtitle">Addresses managed by the selected organization.</p>
   </div>
   <div class="page-header__actions">
-    <a routerLink="/properties/new" class="btn btn--primary">Add property</a>
+    @if (organizations.selectedOrganizationId()) {
+      <a routerLink="/properties/new" class="btn btn--primary">Add property</a>
+    }
   </div>
 </header>
 
-@if (properties.hasValue()) {
+@if (organizations.me.isLoading() && !organizations.me.hasValue()) {
+  <div class="card table-card" aria-busy="true">
+    <span class="visually-hidden">Loading organization…</span>
+  </div>
+} @else if (organizations.hasNoOrganizations()) {
+  <div class="card">
+    <div class="empty-state">
+      <span class="empty-state__icon" aria-hidden="true">⌂</span>
+      <h2 class="empty-state__title">No organization yet</h2>
+      <p class="empty-state__text">
+        You are signed in, but you do not belong to an organization. Accept an invite to get started.
+      </p>
+    </div>
+  </div>
+} @else if (properties.hasValue()) {
   @if (properties.value()!.length === 0) {
     <div class="card">
       <div class="empty-state">
