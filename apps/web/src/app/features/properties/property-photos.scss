@@ -1,27 +1,16 @@
 .photos {
   display: grid;
-  gap: 16px;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
+  gap: var(--space-4);
 }
 
-.photos-header h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
-.photos-header p,
-.error {
+.photos-empty {
   margin: 0;
-  color: var(--muted);
-}
-
-.error {
-  color: var(--danger);
-  padding: 12px;
-  border-radius: 12px;
-  background: #f8e8e6;
+  padding: var(--space-6);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .photo-grid {
@@ -29,42 +18,28 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
 }
 
 .photo-grid li {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .photo-grid img {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: white;
-}
-
-.remove {
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 10px;
-  background: white;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.remove:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
 }
 
 .upload {
   display: inline-grid;
   justify-self: start;
+  position: relative;
 }
 
 .upload input {
@@ -74,18 +49,15 @@
   opacity: 0;
 }
 
-.upload span {
-  display: inline-block;
-  border: 0;
-  border-radius: 999px;
-  padding: 10px 16px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  cursor: pointer;
-  font-weight: 600;
+.upload input:focus-visible + span {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .upload input:disabled + span {
-  opacity: 0.6;
+  background: var(--bg-muted);
+  color: var(--text-disabled);
+  border-color: var(--border);
+  box-shadow: none;
   cursor: not-allowed;
 }

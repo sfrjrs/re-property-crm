@@ -1,28 +1,37 @@
-<section class="photos" aria-labelledby="property-photos-heading">
-  <div class="photos-header">
-    <h2 id="property-photos-heading">Photos</h2>
-    <p>Add up to {{ maxPhotos }} images. Location and camera metadata are removed when you upload.</p>
+<section class="card photos" aria-labelledby="property-photos-heading">
+  <div class="card__header">
+    <div>
+      <h2 class="card__title" id="property-photos-heading">Photos</h2>
+      <p class="card__description">
+        Add up to {{ maxPhotos }} images. Location and camera metadata are removed when you upload.
+      </p>
+    </div>
+    <span class="badge badge--neutral tabular">{{ photos().length }} / {{ maxPhotos }}</span>
   </div>
 
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
   }
 
-  <ul class="photo-grid">
-    @for (photo of photos(); track photo.id) {
-      <li>
-        <img [src]="photo.url" alt="Property photo" />
-        <button
-          type="button"
-          class="remove"
-          [disabled]="busy()"
-          (click)="removePhoto(photo.id)"
-        >
-          Remove
-        </button>
-      </li>
-    }
-  </ul>
+  @if (photos().length === 0) {
+    <p class="photos-empty">No photos yet.</p>
+  } @else {
+    <ul class="photo-grid">
+      @for (photo of photos(); track photo.id) {
+        <li>
+          <img [src]="photo.url" alt="Property photo" />
+          <button
+            type="button"
+            class="btn btn--danger btn--sm"
+            [disabled]="busy()"
+            (click)="removePhoto(photo.id)"
+          >
+            Remove
+          </button>
+        </li>
+      }
+    </ul>
+  }
 
   <label class="upload">
     <input
@@ -31,7 +40,7 @@
       [disabled]="busy() || photos().length >= maxPhotos"
       (change)="onFileSelected($event)"
     />
-    <span>
+    <span class="btn btn--secondary">
       @if (photos().length >= maxPhotos) {
         Maximum number of photos reached.
       } @else if (busy()) {

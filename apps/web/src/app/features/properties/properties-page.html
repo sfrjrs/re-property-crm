@@ -1,31 +1,92 @@
 <header class="page-header">
   <div>
-    <h1>Properties</h1>
-    <p>Addresses managed by the selected organization.</p>
+    <h1 class="page-header__title">Properties</h1>
+    <p class="page-header__subtitle">Addresses managed by the selected organization.</p>
   </div>
-  <a routerLink="/properties/new" class="add">Add property</a>
+  <div class="page-header__actions">
+    <a routerLink="/properties/new" class="btn btn--primary">Add property</a>
+  </div>
 </header>
 
 @if (properties.hasValue()) {
   @if (properties.value()!.length === 0) {
-    <p class="empty">No properties yet for this organization.</p>
+    <div class="card">
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">⌂</span>
+        <h2 class="empty-state__title">No properties yet</h2>
+        <p class="empty-state__text">Add the first property for this organization.</p>
+        <a routerLink="/properties/new" class="btn btn--primary">Add property</a>
+      </div>
+    </div>
   } @else {
-    <ul>
-      @for (property of properties.value()!; track property.id) {
-        <li>
-          <a [routerLink]="['/properties', property.id]">
-            <strong>{{ property.name }}</strong>
-            <span>
-              {{ property.addressLine1 }}, {{ property.city }}, {{ property.region }}
-              {{ property.postalCode }}
-            </span>
-          </a>
-        </li>
+    <div class="card table-card">
+      <div class="toolbar">
+        <div class="field toolbar__search">
+          <label class="visually-hidden" for="property-search">Search properties</label>
+          <input
+            id="property-search"
+            class="input"
+            type="search"
+            placeholder="Search properties"
+            [value]="searchQuery()"
+            (input)="onSearch($event)"
+          />
+        </div>
+        <p class="toolbar__count">{{ countLabel() }}</p>
+      </div>
+
+      @if (filteredProperties().length === 0) {
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true">⌕</span>
+          <h2 class="empty-state__title">No matching properties</h2>
+          <p class="empty-state__text">
+            Nothing matches “{{ searchQuery() }}”. Try a different name, address, or city.
+          </p>
+        </div>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Property</th>
+              <th scope="col">Address</th>
+              <th scope="col">City</th>
+              <th scope="col">State / region</th>
+              <th scope="col">Postal code</th>
+              <th scope="col"><span class="visually-hidden">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (property of filteredProperties(); track property.id) {
+              <tr>
+                <td class="table__primary-cell" data-label="Property">
+                  <a
+                    class="table__link table__primary"
+                    [routerLink]="['/properties', property.id]"
+                  >
+                    {{ property.name }}
+                  </a>
+                </td>
+                <td data-label="Address">{{ property.addressLine1 }}</td>
+                <td data-label="City">{{ property.city }}</td>
+                <td data-label="State / region">{{ property.region }}</td>
+                <td class="tabular" data-label="Postal code">{{ property.postalCode }}</td>
+                <td class="table__chevron" aria-hidden="true">›</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       }
-    </ul>
+    </div>
   }
 } @else if (properties.error()) {
-  <p class="error" role="alert">Could not load properties for this organization.</p>
+  <p class="alert alert--danger" role="alert">Could not load properties for this organization.</p>
 } @else if (properties.isLoading()) {
-  <p class="empty">Loading properties…</p>
+  <div class="card table-card" aria-busy="true">
+    <span class="visually-hidden">Loading properties…</span>
+    <div class="skeleton-list">
+      @for (row of skeletonRows; track row) {
+        <div class="skeleton skeleton-row"></div>
+      }
+    </div>
+  </div>
 }

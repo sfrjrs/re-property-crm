@@ -1,14 +1,14 @@
 <main class="login">
-  <section class="card">
-    <p class="eyebrow">RE Property CRM</p>
+  <section class="login-card card">
+    <div class="login-brand brand-lockup">
+      <span class="brand-mark" aria-hidden="true">RE</span>
+      <span class="brand-name">RE Property CRM</span>
+    </div>
     <h1>Sign in to your organization</h1>
-    <p class="lede">
-      Manage properties for one management company at a time. Each
-      organization stays isolated.
-    </p>
+    <p class="lede">Sign in to manage your organization's properties.</p>
 
     @if (!configured) {
-      <p class="notice">
+      <p class="alert alert--warning" role="status">
         Add your Supabase URL and publishable key to
         <code>apps/web/src/environments/environment.ts</code>, then restart the
         web app.
@@ -16,27 +16,37 @@
     }
 
     <form (submit)="$event.preventDefault(); signIn()">
-      <label for="login-email">Email</label>
-      <input
-        id="login-email"
-        type="email"
-        autocomplete="email"
-        [formField]="credentialsForm.email"
-      />
+      <div class="field">
+        <label for="login-email">Email</label>
+        <input
+          id="login-email"
+          class="input"
+          type="email"
+          autocomplete="email"
+          [formField]="credentialsForm.email"
+        />
+      </div>
 
-      <label for="login-password">Password</label>
-      <input
-        id="login-password"
-        type="password"
-        autocomplete="current-password"
-        [formField]="credentialsForm.password"
-      />
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          class="input"
+          type="password"
+          autocomplete="current-password"
+          [formField]="credentialsForm.password"
+        />
+      </div>
 
       @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
+        <p class="alert alert--danger" role="alert">{{ error() }}</p>
       }
 
-      <button type="submit" [disabled]="busy() || !configured">
+      <button
+        class="btn btn--primary btn--block"
+        type="submit"
+        [disabled]="busy() || !configured"
+      >
         {{ busy() ? 'Signing in…' : 'Sign in' }}
       </button>
     </form>

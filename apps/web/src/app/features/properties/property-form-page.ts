@@ -47,6 +47,7 @@ export class PropertyFormPage {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly saved = signal(false);
 
   protected readonly fields = signal<UpsertPropertyInput>({
     name: '',
@@ -121,6 +122,18 @@ export class PropertyFormPage {
         this.photoList.set([]);
       }
     });
+
+    effect(() => {
+      this.propertyId();
+      this.organizations.selectedOrganizationId();
+      this.saved.set(false);
+    });
+  }
+
+  protected onFormEdited(): void {
+    if (this.saved()) {
+      this.saved.set(false);
+    }
   }
 
   protected onPhotosRefreshed(updated: PropertyWithPhotos): void {
@@ -167,6 +180,7 @@ export class PropertyFormPage {
     this.addressSuggestions.set([]);
     this.addressSuggestionsOpen.set(false);
     this.addressSuggestionsLoading.set(false);
+    this.onFormEdited();
   }
 
   private scheduleAddressSearch(term: string): void {
@@ -260,6 +274,7 @@ export class PropertyFormPage {
   protected async save(): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
+    this.saved.set(false);
 
     const body = this.fields();
 
@@ -277,6 +292,7 @@ export class PropertyFormPage {
           ),
         );
         this.detail.reload();
+        this.saved.set(true);
       }
     } catch {
       this.error.set('Could not save this property. Check the fields and try again.');
