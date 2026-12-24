@@ -1,0 +1,57 @@
+# Render Blueprint for a production test deploy of RE Property CRM.
+# Postgres, Auth, and Storage stay on the existing hosted Supabase project.
+#
+# Render does not interpolate env vars or fromService values inside
+# routes[].destination, so the /api/* rewrite uses a literal API URL.
+# After the first API deploy, copy re-property-crm-api's public URL
+# (also stored as API_PUBLIC_URL on the static site) into that destination
+# if Render assigned a hostname other than re-property-crm-api.onrender.com.
+
+services:
+  - type: web
+    name: re-property-crm-api
+    runtime: node
+    # --include=dev keeps TypeScript and the Nest CLI available if NODE_ENV=production
+    # is present during the build. Runtime still starts the compiled output.
+    buildCommand: npm ci --include=dev && npm run build:api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GEOAPIFY_API_KEY
+        sync: false
+
+  - type: web
+    name: re-property-crm-web
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build -w web
+    staticPublishPath: apps/web/dist/web/browser
+    envVars:
+      # Resolved from the API service so the live URL is visible in the dashboard.
+      # Paste this value into the /api/* rewrite destination if the hostname differs.
+      - key: API_PUBLIC_URL
+        fromService:
+          name: re-property-crm-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      # Keep /api above the SPA fallback. Destination must be a literal URL.
+      - type: rewrite
+        source: /api/*
+        destination: https://re-property-crm-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
