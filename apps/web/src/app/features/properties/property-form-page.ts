@@ -1,58 +1,27 @@
 import { HttpClient } from '@angular/common/http';
-import { httpResource } from '@angular/common/http';
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type {
   AddressSuggestion,
   Property,
-  PropertyPhoto,
-  PropertyWithPhotos,
   UpsertPropertyInput,
 } from '@re-property-crm/shared';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { OrganizationService } from '../../core/organization.service';
-import { PropertyPhotos } from './property-photos';
 
 @Component({
   selector: 'app-property-form-page',
-  imports: [FormField, RouterLink, PropertyPhotos],
+  imports: [FormField, RouterLink],
   templateUrl: './property-form-page.html',
   styleUrl: './property-form-page.scss',
 })
 export class PropertyFormPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly organizations = inject(OrganizationService);
-
-  private readonly propertyId = toSignal(
-    this.route.paramMap.pipe(map((params) => params.get('propertyId'))),
-    { initialValue: null as string | null },
-  );
-
-  protected readonly isCreate = computed(() => !this.propertyId());
-
-  protected readonly pageTitle = computed(() =>
-    this.isCreate() ? 'Add property' : 'Edit property',
-  );
-
-  protected readonly savedName = signal('');
-  protected readonly breadcrumbLabel = computed(() =>
-    this.isCreate() ? 'Add property' : this.savedName() || 'Edit property',
-  );
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly saved = signal(false);
 
   protected readonly fields = signal<UpsertPropertyInput>({
     name: '',
@@ -60,6 +29,8 @@ export class PropertyFormPage {
     city: '',
     region: '',
     postalCode: '',
+    latitude: null,
+    longitude: null,
   });
 
   protected readonly propertyForm = form(this.fields, (path) => {
@@ -69,21 +40,6 @@ export class PropertyFormPage {
     required(path.region);
     required(path.postalCode);
   });
-
-  private readonly loadedKey = signal<string | null>(null);
-
-  protected readonly photoList = signal<PropertyPhoto[]>([]);
-
-  protected readonly detail = httpResource<PropertyWithPhotos>(() => {
-    const id = this.propertyId();
-    const organizationId = this.organizations.selectedOrganizationId();
-    if (!id || !organizationId) {
-      return undefined;
-    }
-    return `${environment.apiBaseUrl}/properties/${id}?org=${organizationId}`;
-  });
-
-  protected readonly photos = this.photoList.asReadonly();
 
   protected readonly addressSuggestions = signal<AddressSuggestion[]>([]);
   protected readonly addressSuggestionsOpen = signal(false);
@@ -95,58 +51,6 @@ export class PropertyFormPage {
   private readonly geoBias = signal<{ lat: number; lon: number } | null>(null);
   private geoBiasRequested = false;
 
-  constructor() {
-    effect(() => {
-      const id = this.propertyId();
-      const organizationId = this.organizations.selectedOrganizationId();
-      if (!id || !organizationId || !this.detail.hasValue()) {
-        return;
-      }
-
-      const property = this.detail.value()!;
-      const key = `${organizationId}:${id}`;
-      this.photoList.set(property.photos);
-
-      if (this.loadedKey() !== key) {
-        this.loadedKey.set(key);
-        this.savedName.set(property.name);
-        this.fields.set({
-          name: property.name,
-          addressLine1: property.addressLine1,
-          city: property.city,
-          region: property.region,
-          postalCode: property.postalCode,
-        });
-      }
-    });
-
-    effect(() => {
-      const organizationId = this.organizations.selectedOrganizationId();
-      const id = this.propertyId();
-      if (!organizationId || !id) {
-        this.loadedKey.set(null);
-        this.savedName.set('');
-        this.photoList.set([]);
-      }
-    });
-
-    effect(() => {
-      this.propertyId();
-      this.organizations.selectedOrganizationId();
-      this.saved.set(false);
-    });
-  }
-
-  protected onFormEdited(): void {
-    if (this.saved()) {
-      this.saved.set(false);
-    }
-  }
-
-  protected onPhotosRefreshed(updated: PropertyWithPhotos): void {
-    this.photoList.set(updated.photos);
-  }
-
   protected onAddressInput(event: Event): void {
     if (this.skipNextAddressSearch) {
       this.skipNextAddressSearch = false;
@@ -154,6 +58,11 @@ export class PropertyFormPage {
     }
 
     const value = (event.target as HTMLInputElement).value;
+    this.fields.update((current) => ({
+      ...current,
+      latitude: null,
+      longitude: null,
+    }));
     this.scheduleAddressSearch(value);
   }
 
@@ -182,12 +91,13 @@ export class PropertyFormPage {
       city: suggestion.city || current.city,
       region: suggestion.region || current.region,
       postalCode: suggestion.postalCode || current.postalCode,
+      latitude: suggestion.latitude ?? null,
+      longitude: suggestion.longitude ?? null,
     }));
 
     this.addressSuggestions.set([]);
     this.addressSuggestionsOpen.set(false);
     this.addressSuggestionsLoading.set(false);
-    this.onFormEdited();
   }
 
   private scheduleAddressSearch(term: string): void {
@@ -281,27 +191,15 @@ export class PropertyFormPage {
   protected async save(): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
-    this.saved.set(false);
-
-    const body = this.fields();
 
     try {
-      if (this.isCreate()) {
-        const created = await firstValueFrom(
-          this.http.post<Property>(`${environment.apiBaseUrl}/properties`, body),
-        );
-        await this.router.navigate(['/properties', created.id]);
-      } else {
-        await firstValueFrom(
-          this.http.patch<Property>(
-            `${environment.apiBaseUrl}/properties/${this.propertyId()}`,
-            body,
-          ),
-        );
-        this.detail.reload();
-        this.savedName.set(body.name);
-        this.saved.set(true);
-      }
+      const created = await firstValueFrom(
+        this.http.post<Property>(
+          `${environment.apiBaseUrl}/properties`,
+          this.fields(),
+        ),
+      );
+      await this.router.navigate(['/properties', created.id]);
     } catch {
       this.error.set('Could not save this property. Check the fields and try again.');
     } finally {

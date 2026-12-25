@@ -1,0 +1,90 @@
+@if (loading() || !property()) {
+  <div class="kpi-strip" aria-busy="true" aria-label="Property summary">
+    @for (tile of [1, 2, 3, 4, 5]; track tile) {
+      <div class="kpi-tile">
+        <span class="skeleton" style="height: 12px; width: 72px"></span>
+        <span class="skeleton" style="height: 28px; width: 96px"></span>
+      </div>
+    }
+  </div>
+} @else {
+  <dl class="kpi-strip" aria-label="Property summary">
+    <div class="kpi-tile">
+      <dt class="kpi-tile__label">Equity</dt>
+      <dd>
+        @if (formatMoneyKpi(property()!.computed.equity); as value) {
+          <div
+            class="kpi-tile__value"
+            [class.kpi-tile__value--danger]="(property()!.computed.equity ?? 0) < 0"
+          >{{ value }}</div>
+        } @else {
+          <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
+          <div class="kpi-tile__hint">Add value & loan</div>
+        }
+      </dd>
+    </div>
+
+    <div class="kpi-tile">
+      <dt class="kpi-tile__label">LTV</dt>
+      <dd>
+        @if (formatPercent(property()!.computed.ltv); as value) {
+          <div class="kpi-tile__value">{{ value }}</div>
+        } @else {
+          <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
+          <div class="kpi-tile__hint">{{ ltvHint() }}</div>
+        }
+      </dd>
+    </div>
+
+    <div class="kpi-tile">
+      <dt class="kpi-tile__label">Monthly cash flow</dt>
+      <dd>
+        @if (formatCashFlow(property()!.computed.monthlyCashFlow); as value) {
+          <div
+            class="kpi-tile__value"
+            [class.kpi-tile__value--positive]="(property()!.computed.monthlyCashFlow ?? 0) > 0"
+            [class.kpi-tile__value--negative]="(property()!.computed.monthlyCashFlow ?? 0) < 0"
+          >{{ value }}</div>
+          @if (missingCashFlowCosts(property()!)) {
+            <div class="kpi-tile__hint">Excludes costs not entered</div>
+          }
+        } @else {
+          <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
+          <div class="kpi-tile__hint">Add monthly rent</div>
+        }
+      </dd>
+    </div>
+
+    <div class="kpi-tile">
+      <dt class="kpi-tile__label">Cap rate</dt>
+      <dd>
+        @if (formatPercent(property()!.computed.capRate); as value) {
+          <div class="kpi-tile__value">{{ value }}</div>
+        } @else {
+          <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
+          <div class="kpi-tile__hint">Add value & rent</div>
+        }
+      </dd>
+    </div>
+
+    <div class="kpi-tile">
+      <dt class="kpi-tile__label">
+        Days until lease end
+        @if ((property()!.computed.daysUntilLeaseEnd ?? 999) >= 0 && (property()!.computed.daysUntilLeaseEnd ?? 999) <= 60) {
+          <span class="badge badge--warning">Ends soon</span>
+        }
+        @if ((property()!.computed.daysUntilLeaseEnd ?? 0) < 0) {
+          <span class="badge badge--danger">Lease ended</span>
+        }
+      </dt>
+      <dd>
+        @if (leaseValue(property()!.computed.daysUntilLeaseEnd); as value) {
+          <div [class]="leaseClass(property()!.computed.daysUntilLeaseEnd)">{{ value }}</div>
+        } @else {
+          <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
+          <div class="kpi-tile__hint">No lease end</div>
+        }
+      </dd>
+    </div>
+  </dl>
+}

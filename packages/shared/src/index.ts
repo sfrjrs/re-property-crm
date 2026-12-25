@@ -12,6 +12,89 @@ export interface OrganizationMembership {
   organization: Organization;
 }
 
+export type PropertyType =
+  | 'single_family'
+  | 'condo'
+  | 'townhome'
+  | 'multifamily'
+  | 'commercial'
+  | 'land'
+  | 'other';
+
+export type OccupancyStatus = 'occupied' | 'vacant' | 'under_maintenance';
+
+export type ConditionRating =
+  | 'excellent'
+  | 'good'
+  | 'fair'
+  | 'poor'
+  | 'needs_rehab';
+
+export type MaintenanceCategory =
+  | 'general'
+  | 'plumbing'
+  | 'electrical'
+  | 'hvac'
+  | 'roofing'
+  | 'appliance'
+  | 'exterior'
+  | 'inspection'
+  | 'other';
+
+export type MaintenanceStatus = 'scheduled' | 'in_progress' | 'completed';
+
+export interface PropertyAppliance {
+  id: string;
+  name: string;
+  warrantyExpiresOn: string | null;
+}
+
+export interface PropertyComputedMetrics {
+  equity: number | null;
+  ltv: number | null;
+  monthlyCashFlow: number | null;
+  capRate: number | null;
+  daysUntilLeaseEnd: number | null;
+}
+
+export interface Resident {
+  id: string;
+  organizationId: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface UpsertResidentInput {
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface MaintenanceRecord {
+  id: string;
+  organizationId: string;
+  propertyId: string;
+  occurredOn: string;
+  category: MaintenanceCategory;
+  summary: string;
+  vendorName: string | null;
+  cost: number | null;
+  status: MaintenanceStatus;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface UpsertMaintenanceRecordInput {
+  occurredOn: string;
+  category?: MaintenanceCategory;
+  summary: string;
+  vendorName?: string | null;
+  cost?: number | null;
+  status?: MaintenanceStatus;
+  notes?: string | null;
+}
+
 export interface Property {
   id: string;
   organizationId: string;
@@ -20,6 +103,42 @@ export interface Property {
   city: string;
   region: string;
   postalCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  propertyType: PropertyType | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  livingAreaSqft: number | null;
+  lotSizeSqft: number | null;
+  yearBuilt: number | null;
+  parkingGarage: string | null;
+  purchasePrice: number | null;
+  purchaseDate: string | null;
+  estimatedMarketValue: number | null;
+  loanBalance: number | null;
+  lenderName: string | null;
+  loanInterestRate: number | null;
+  loanMaturityDate: string | null;
+  monthlyMortgagePayment: number | null;
+  monthlyRent: number | null;
+  occupancyStatus: OccupancyStatus | null;
+  leaseStartDate: string | null;
+  leaseEndDate: string | null;
+  securityDeposit: number | null;
+  currentResidentId: string | null;
+  annualPropertyTax: number | null;
+  insuranceCarrier: string | null;
+  annualInsurancePremium: number | null;
+  insuranceRenewalDate: string | null;
+  hoaName: string | null;
+  monthlyHoaDues: number | null;
+  hoaContact: string | null;
+  conditionRating: ConditionRating | null;
+  roofInstallYear: number | null;
+  hvacInstallYear: number | null;
+  lastInspectionDate: string | null;
+  appliances: PropertyAppliance[];
+  computed: PropertyComputedMetrics;
 }
 
 export interface UpsertPropertyInput {
@@ -28,7 +147,44 @@ export interface UpsertPropertyInput {
   city: string;
   region: string;
   postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  propertyType?: PropertyType | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  livingAreaSqft?: number | null;
+  lotSizeSqft?: number | null;
+  yearBuilt?: number | null;
+  parkingGarage?: string | null;
+  purchasePrice?: number | null;
+  purchaseDate?: string | null;
+  estimatedMarketValue?: number | null;
+  loanBalance?: number | null;
+  lenderName?: string | null;
+  loanInterestRate?: number | null;
+  loanMaturityDate?: string | null;
+  monthlyMortgagePayment?: number | null;
+  monthlyRent?: number | null;
+  occupancyStatus?: OccupancyStatus | null;
+  leaseStartDate?: string | null;
+  leaseEndDate?: string | null;
+  securityDeposit?: number | null;
+  currentResidentId?: string | null;
+  annualPropertyTax?: number | null;
+  insuranceCarrier?: string | null;
+  annualInsurancePremium?: number | null;
+  insuranceRenewalDate?: string | null;
+  hoaName?: string | null;
+  monthlyHoaDues?: number | null;
+  hoaContact?: string | null;
+  conditionRating?: ConditionRating | null;
+  roofInstallYear?: number | null;
+  hvacInstallYear?: number | null;
+  lastInspectionDate?: string | null;
+  appliances?: PropertyAppliance[] | null;
 }
+
+export type UpdatePropertyInput = Partial<UpsertPropertyInput>;
 
 /** One row in the address line 1 autocomplete list. */
 export interface AddressSuggestion {
@@ -38,6 +194,8 @@ export interface AddressSuggestion {
   city: string;
   region: string;
   postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
   /** Present for ranking; not required by the UI. */
   source?: 'census' | 'geoapify' | 'nominatim';
 }
@@ -52,6 +210,8 @@ export interface PropertyPhoto {
 
 export interface PropertyWithPhotos extends Property {
   photos: PropertyPhoto[];
+  currentResident: Resident | null;
+  maintenanceRecords: MaintenanceRecord[];
 }
 
 export interface SessionUser {

@@ -6,29 +6,40 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  MaintenanceRecord,
   Property,
   PropertyPhoto,
   PropertyWithPhotos,
+  UpdatePropertyInput,
+  UpsertMaintenanceRecordInput,
   UpsertPropertyInput,
 } from '@re-property-crm/shared';
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { sanitizePropertyPhoto } from './image-sanitize.js';
+import {
+  assertLeaseDates,
+  normalizeMaintenanceInput,
+  normalizePropertyCreate,
+  normalizePropertyPatch,
+  toPropertyRowPatch,
+} from './property-input.js';
+import {
+  PROPERTY_COLUMNS,
+  toMaintenanceRecord,
+  toProperty,
+  toResident,
+  type MaintenanceRow,
+  type PropertyRow,
+  type ResidentRow,
+} from './property-map.js';
 
 const STORAGE_BUCKET = 'organization-documents';
 const MAX_PHOTOS_PER_PROPERTY = 5;
 const SIGNED_URL_TTL_SEC = 3600;
-
-interface PropertyRow {
-  id: string;
-  organization_id: string;
-  name: string;
-  address_line1: string;
-  city: string;
-  region: string;
-  postal_code: string;
-}
+const MAINTENANCE_COLUMNS =
+  'id, organization_id, property_id, occurred_on, category, summary, vendor_name, cost, status, notes, created_at';
 
 interface PropertyPhotoRow {
   id: string;
@@ -51,9 +62,7 @@ export class PropertiesService {
     const client = this.supabase.forUser(user.accessToken);
     const { data, error } = await client
       .from('properties')
-      .select(
-        'id, organization_id, name, address_line1, city, region, postal_code',
-      )
+      .select(PROPERTY_COLUMNS)
       .eq('organization_id', organizationId)
       .order('name');
 
@@ -61,7 +70,9 @@ export class PropertiesService {
       throw new InternalServerErrorException(error.message);
     }
 
-    return ((data ?? []) as PropertyRow[]).map((row) => this.toProperty(row));
+    return ((data ?? []) as unknown as PropertyRow[]).map((row) =>
+      toProperty(row),
+    );
   }
 
   async getById(
@@ -75,12 +86,21 @@ export class PropertiesService {
       organizationId,
       propertyId,
     );
-    const photos = await this.loadPhotosWithUrls(
-      user,
-      organizationId,
-      propertyId,
-    );
-    return { ...this.toProperty(property), photos };
+    const [photos, currentResident, maintenanceRecords] = await Promise.all([
+      this.loadPhotosWithUrls(user, organizationId, propertyId),
+      this.loadCurrentResident(
+        user,
+        organizationId,
+        property.current_resident_id,
+      ),
+      this.listMaintenanceRecords(user, organizationId, propertyId),
+    ]);
+    return {
+      ...toProperty(property),
+      photos,
+      currentResident,
+      maintenanceRecords,
+    };
   }
 
   async create(
@@ -89,61 +109,190 @@ export class PropertiesService {
     input: UpsertPropertyInput,
   ): Promise<Property> {
     await this.assertMembership(user, organizationId);
-    const fields = this.normalizePropertyInput(input);
+    const fields = normalizePropertyCreate(input);
+    assertLeaseDates(fields.leaseStartDate, fields.leaseEndDate);
+    if (fields.currentResidentId) {
+      await this.assertResidentInOrganization(
+        user,
+        organizationId,
+        fields.currentResidentId,
+      );
+    }
+
     const client = this.supabase.forUser(user.accessToken);
     const { data, error } = await client
       .from('properties')
       .insert({
         organization_id: organizationId,
-        name: fields.name,
-        address_line1: fields.addressLine1,
-        city: fields.city,
-        region: fields.region,
-        postal_code: fields.postalCode,
+        ...toPropertyRowPatch(fields),
       })
-      .select(
-        'id, organization_id, name, address_line1, city, region, postal_code',
-      )
+      .select(PROPERTY_COLUMNS)
       .single();
 
     if (error) {
       throw new InternalServerErrorException(error.message);
     }
 
-    return this.toProperty(data as PropertyRow);
+    return toProperty(data as unknown as PropertyRow);
   }
 
   async update(
     user: AuthenticatedUser,
     organizationId: string,
     propertyId: string,
-    input: UpsertPropertyInput,
+    input: UpdatePropertyInput,
   ): Promise<Property> {
     await this.assertMembership(user, organizationId);
-    await this.loadPropertyRow(user, organizationId, propertyId);
-    const fields = this.normalizePropertyInput(input);
+    const existing = await this.loadPropertyRow(
+      user,
+      organizationId,
+      propertyId,
+    );
+    const fields = normalizePropertyPatch(input);
+    if (Object.keys(toPropertyRowPatch(fields)).length === 0) {
+      throw new BadRequestException('No property fields to update');
+    }
+
+    const nextStart =
+      fields.leaseStartDate !== undefined
+        ? fields.leaseStartDate
+        : existing.lease_start_date;
+    const nextEnd =
+      fields.leaseEndDate !== undefined
+        ? fields.leaseEndDate
+        : existing.lease_end_date;
+    assertLeaseDates(nextStart, nextEnd);
+
+    if (fields.currentResidentId) {
+      await this.assertResidentInOrganization(
+        user,
+        organizationId,
+        fields.currentResidentId,
+      );
+    }
+
     const client = this.supabase.forUser(user.accessToken);
     const { data, error } = await client
       .from('properties')
-      .update({
-        name: fields.name,
-        address_line1: fields.addressLine1,
-        city: fields.city,
-        region: fields.region,
-        postal_code: fields.postalCode,
-      })
+      .update(toPropertyRowPatch(fields))
       .eq('organization_id', organizationId)
       .eq('id', propertyId)
-      .select(
-        'id, organization_id, name, address_line1, city, region, postal_code',
-      )
+      .select(PROPERTY_COLUMNS)
       .single();
 
     if (error) {
       throw new InternalServerErrorException(error.message);
     }
 
-    return this.toProperty(data as PropertyRow);
+    return toProperty(data as unknown as PropertyRow);
+  }
+
+  async listMaintenance(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+  ): Promise<MaintenanceRecord[]> {
+    await this.assertMembership(user, organizationId);
+    await this.loadPropertyRow(user, organizationId, propertyId);
+    return this.listMaintenanceRecords(user, organizationId, propertyId);
+  }
+
+  async createMaintenance(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+    input: UpsertMaintenanceRecordInput,
+  ): Promise<MaintenanceRecord> {
+    await this.assertMembership(user, organizationId);
+    await this.loadPropertyRow(user, organizationId, propertyId);
+    const fields = normalizeMaintenanceInput(input);
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('property_maintenance_records')
+      .insert({
+        organization_id: organizationId,
+        property_id: propertyId,
+        occurred_on: fields.occurredOn,
+        category: fields.category,
+        summary: fields.summary,
+        vendor_name: fields.vendorName,
+        cost: fields.cost,
+        status: fields.status,
+        notes: fields.notes,
+      })
+      .select(MAINTENANCE_COLUMNS)
+      .single();
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+
+    return toMaintenanceRecord(data as MaintenanceRow);
+  }
+
+  async updateMaintenance(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+    recordId: string,
+    input: UpsertMaintenanceRecordInput,
+  ): Promise<MaintenanceRecord> {
+    await this.assertMembership(user, organizationId);
+    await this.loadPropertyRow(user, organizationId, propertyId);
+    await this.loadMaintenanceRow(user, organizationId, propertyId, recordId);
+    const fields = normalizeMaintenanceInput(input, { partial: true });
+    const patch: Record<string, unknown> = {};
+    if (fields.occurredOn !== undefined) patch.occurred_on = fields.occurredOn;
+    if (fields.category !== undefined) patch.category = fields.category;
+    if (fields.summary !== undefined) patch.summary = fields.summary;
+    if (fields.vendorName !== undefined) patch.vendor_name = fields.vendorName;
+    if (fields.cost !== undefined) patch.cost = fields.cost;
+    if (fields.status !== undefined) patch.status = fields.status;
+    if (fields.notes !== undefined) patch.notes = fields.notes;
+    if (Object.keys(patch).length === 0) {
+      throw new BadRequestException('No maintenance fields to update');
+    }
+
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('property_maintenance_records')
+      .update(patch)
+      .eq('organization_id', organizationId)
+      .eq('property_id', propertyId)
+      .eq('id', recordId)
+      .select(MAINTENANCE_COLUMNS)
+      .single();
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+
+    return toMaintenanceRecord(data as MaintenanceRow);
+  }
+
+  async deleteMaintenance(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+    recordId: string,
+  ): Promise<{ ok: true }> {
+    await this.assertMembership(user, organizationId);
+    await this.loadPropertyRow(user, organizationId, propertyId);
+    await this.loadMaintenanceRow(user, organizationId, propertyId, recordId);
+
+    const client = this.supabase.forUser(user.accessToken);
+    const { error } = await client
+      .from('property_maintenance_records')
+      .delete()
+      .eq('organization_id', organizationId)
+      .eq('property_id', propertyId)
+      .eq('id', recordId);
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+
+    return { ok: true };
   }
 
   async addPhoto(
@@ -309,9 +458,7 @@ export class PropertiesService {
     const client = this.supabase.forUser(user.accessToken);
     const { data, error } = await client
       .from('properties')
-      .select(
-        'id, organization_id, name, address_line1, city, region, postal_code',
-      )
+      .select(PROPERTY_COLUMNS)
       .eq('organization_id', organizationId)
       .eq('id', propertyId)
       .maybeSingle();
@@ -323,7 +470,7 @@ export class PropertiesService {
       throw new NotFoundException('Property not found');
     }
 
-    return data as PropertyRow;
+    return data as unknown as PropertyRow;
   }
 
   private async loadPhotosWithUrls(
@@ -369,28 +516,95 @@ export class PropertiesService {
     return photos;
   }
 
-  private normalizePropertyInput(
-    input: UpsertPropertyInput,
-  ): UpsertPropertyInput {
-    const fields = {
-      name: input.name?.trim() ?? '',
-      addressLine1: input.addressLine1?.trim() ?? '',
-      city: input.city?.trim() ?? '',
-      region: input.region?.trim() ?? '',
-      postalCode: input.postalCode?.trim() ?? '',
-    };
+  private async loadCurrentResident(
+    user: AuthenticatedUser,
+    organizationId: string,
+    residentId: string | null,
+  ) {
+    if (!residentId) {
+      return null;
+    }
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('residents')
+      .select('id, organization_id, full_name, email, phone')
+      .eq('organization_id', organizationId)
+      .eq('id', residentId)
+      .maybeSingle();
 
-    if (
-      !fields.name ||
-      !fields.addressLine1 ||
-      !fields.city ||
-      !fields.region ||
-      !fields.postalCode
-    ) {
-      throw new BadRequestException('All property fields are required');
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+    return data ? toResident(data as ResidentRow) : null;
+  }
+
+  private async listMaintenanceRecords(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+  ): Promise<MaintenanceRecord[]> {
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('property_maintenance_records')
+      .select(MAINTENANCE_COLUMNS)
+      .eq('organization_id', organizationId)
+      .eq('property_id', propertyId)
+      .order('occurred_on', { ascending: false });
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
     }
 
-    return fields;
+    return ((data ?? []) as MaintenanceRow[]).map((row) =>
+      toMaintenanceRecord(row),
+    );
+  }
+
+  private async loadMaintenanceRow(
+    user: AuthenticatedUser,
+    organizationId: string,
+    propertyId: string,
+    recordId: string,
+  ): Promise<MaintenanceRow> {
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('property_maintenance_records')
+      .select(MAINTENANCE_COLUMNS)
+      .eq('organization_id', organizationId)
+      .eq('property_id', propertyId)
+      .eq('id', recordId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+    if (!data) {
+      throw new NotFoundException('Maintenance record not found');
+    }
+    return data as MaintenanceRow;
+  }
+
+  private async assertResidentInOrganization(
+    user: AuthenticatedUser,
+    organizationId: string,
+    residentId: string,
+  ) {
+    const client = this.supabase.forUser(user.accessToken);
+    const { data, error } = await client
+      .from('residents')
+      .select('id')
+      .eq('organization_id', organizationId)
+      .eq('id', residentId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException(error.message);
+    }
+    if (!data) {
+      throw new BadRequestException(
+        'Current resident must belong to this organization',
+      );
+    }
   }
 
   private async assertMembership(
@@ -411,17 +625,5 @@ export class PropertiesService {
     if (!data) {
       throw new ForbiddenException('You do not belong to this organization');
     }
-  }
-
-  private toProperty(row: PropertyRow): Property {
-    return {
-      id: row.id,
-      organizationId: row.organization_id,
-      name: row.name,
-      addressLine1: row.address_line1,
-      city: row.city,
-      region: row.region,
-      postalCode: row.postal_code,
-    };
   }
 }

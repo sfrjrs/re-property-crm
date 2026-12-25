@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
+import { propertyDetailDeactivateGuard } from './features/properties/property-detail.guard';
 
 export const routes: Routes = [
   {
@@ -65,9 +66,10 @@ export const routes: Routes = [
       {
         path: 'properties/:propertyId',
         loadComponent: () =>
-          import('./features/properties/property-form-page').then(
-            (m) => m.PropertyFormPage,
+          import('./features/properties/property-detail-page').then(
+            (m) => m.PropertyDetailPage,
           ),
+        canDeactivate: [propertyDetailDeactivateGuard],
       },
       {
         path: 'admin',

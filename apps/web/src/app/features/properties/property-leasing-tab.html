@@ -1,0 +1,172 @@
+<form class="detail-stack" (submit)="$event.preventDefault(); save()">
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">Lease & occupancy</h2></div>
+    <div class="fields-grid fields-grid--3">
+      <div class="field">
+        <label for="lease-occupancy">Occupancy status</label>
+        <select id="lease-occupancy" class="select" [value]="draft().occupancyStatus" (change)="update('occupancyStatus', $any($event.target).value)">
+          <option value="" [selected]="draft().occupancyStatus === ''">Not set</option>
+          @for (status of occupancyOptions; track status) {
+            <option [value]="status" [selected]="draft().occupancyStatus === status">{{ occupancyLabels[status] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lease-start">Lease start date</label>
+        <input id="lease-start" class="input" type="date" [value]="draft().leaseStartDate" (input)="update('leaseStartDate', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="lease-end">Lease end date</label>
+        <input id="lease-end" class="input" type="date" [value]="draft().leaseEndDate" (input)="update('leaseEndDate', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['leaseEndDate'] ? 'true' : null" />
+        @if (fieldErrors()['leaseEndDate']) { <p class="field-error">{{ fieldErrors()['leaseEndDate'] }}</p> }
+      </div>
+      <div class="field">
+        <label for="lease-deposit">Security deposit <span class="visually-hidden">(US dollars)</span></label>
+        <div class="input-group">
+          <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+          <input id="lease-deposit" class="input" type="text" inputmode="decimal" [value]="draft().securityDeposit" (input)="update('securityDeposit', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['securityDeposit'] ? 'true' : null" />
+        </div>
+        @if (fieldErrors()['securityDeposit']) { <p class="field-error">{{ fieldErrors()['securityDeposit'] }}</p> }
+      </div>
+      <div class="field">
+        <label for="lease-rent">Monthly rent <span class="visually-hidden">(US dollars per month)</span></label>
+        <div class="input-group">
+          <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+          <input id="lease-rent" class="input" type="text" inputmode="decimal" [value]="draft().monthlyRent" (input)="update('monthlyRent', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['monthlyRent'] ? 'true' : null" />
+          <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">/mo</span>
+        </div>
+        @if (fieldErrors()['monthlyRent']) { <p class="field-error">{{ fieldErrors()['monthlyRent'] }}</p> }
+        <p class="field-hint">Same value as Financials › Income.</p>
+      </div>
+    </div>
+    @if (draft().occupancyStatus === 'vacant' && property().currentResident) {
+      <p class="field-hint">Occupancy is set to Vacant, but a resident is linked.</p>
+    }
+  </section>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+
+  <div class="save-bar">
+    <p class="save-bar__status" [class.alert]="savedMessage()" [class.alert--success]="savedMessage()" [class.visually-hidden]="!savedMessage()" role="status">
+      {{ savedMessage() ? 'Changes saved' : '' }}
+    </p>
+    <button type="button" class="btn btn--secondary" (click)="reset()">Cancel</button>
+    <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+  </div>
+</form>
+
+<section class="card" style="margin-top: var(--space-6)">
+  <div class="card__header">
+    <div>
+      <h2 class="card__title">Current resident</h2>
+      <p class="card__description">The resident living at this property.</p>
+    </div>
+  </div>
+
+  @if (property().currentResident; as resident) {
+    @if (!changingResident()) {
+      <div class="resident-summary">
+        <div class="resident-summary__avatar" aria-hidden="true">{{ residentInitials(resident.fullName) }}</div>
+        <div class="resident-summary__body">
+          <p class="resident-summary__name">{{ resident.fullName }}</p>
+          <p class="resident-summary__meta">
+            @if (resident.email) {
+              <a [href]="'mailto:' + resident.email">{{ resident.email }}</a>
+            } @else {
+              <span class="dash">—<span class="visually-hidden">Not set</span></span>
+            }
+            ·
+            @if (resident.phone) {
+              <a [href]="'tel:' + resident.phone">{{ resident.phone }}</a>
+            } @else {
+              <span class="dash">—<span class="visually-hidden">Not set</span></span>
+            }
+          </p>
+        </div>
+        <div class="resident-summary__actions">
+          <button type="button" class="btn btn--secondary btn--sm" (click)="changingResident.set(true)">Change</button>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="unlinkResident()">Unlink</button>
+        </div>
+      </div>
+    }
+  }
+
+  @if (!property().currentResident || changingResident()) {
+    <p class="sublist-empty">No resident linked yet.</p>
+    <div class="fields-grid">
+      <div class="field">
+        <label for="resident-search">Search residents</label>
+        <input
+          id="resident-search"
+          class="input"
+          type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          [value]="residentQuery()"
+          (input)="onResidentSearch($event)"
+          (focus)="onResidentSearch($event)"
+        />
+        @if (residentMatches().length > 0) {
+          <ul class="address-suggestions" role="listbox" style="position: static; margin-top: 4px">
+            @for (resident of residentMatches(); track resident.id) {
+              <li role="option">
+                <button type="button" class="address-suggestion" (click)="chooseResident(resident)">
+                  {{ resident.fullName }}
+                  @if (resident.email || resident.phone) {
+                    · {{ resident.email || resident.phone }}
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <div class="field" style="align-content: end">
+        <button type="button" class="btn btn--secondary" [disabled]="!selectedResident()" (click)="linkResident()">Link resident</button>
+      </div>
+    </div>
+    <p>
+      <button type="button" class="btn btn--ghost" (click)="startCreate()">+ Create new resident</button>
+      @if (changingResident()) {
+        <button type="button" class="btn btn--ghost" (click)="changingResident.set(false)">Cancel</button>
+      }
+    </p>
+  }
+
+  @if (creatingResident()) {
+    <div class="inline-add">
+      <div class="field">
+        <label for="new-resident-name">Full name <span class="required" aria-hidden="true">*</span></label>
+        <input id="new-resident-name" class="input" type="text" [value]="newResident().fullName" (input)="updateNewResident('fullName', $any($event.target).value)" />
+      </div>
+      <div class="fields-grid">
+        <div class="field">
+          <label for="new-resident-email">Email</label>
+          <input id="new-resident-email" class="input" type="email" [value]="newResident().email ?? ''" (input)="updateNewResident('email', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label for="new-resident-phone">Phone</label>
+          <input id="new-resident-phone" class="input" type="tel" [value]="newResident().phone ?? ''" (input)="updateNewResident('phone', $any($event.target).value)" />
+        </div>
+      </div>
+      @if (residentError()) {
+        <p class="alert alert--danger" role="alert">{{ residentError() }}</p>
+      }
+      <div class="save-bar">
+        <button type="button" class="btn btn--ghost" (click)="cancelCreate()">Cancel</button>
+        <button type="button" class="btn btn--primary" (click)="createAndLink()">Create & link</button>
+      </div>
+    </div>
+  }
+
+  @if (residentStatus()) {
+    <p class="alert alert--success" role="status">
+      {{ residentStatus() }}
+      @if (undoResident()) {
+        <button type="button" class="btn btn--ghost btn--sm" (click)="undoUnlink()">Undo</button>
+      }
+    </p>
+  }
+</section>

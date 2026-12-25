@@ -1,162 +1,126 @@
 <nav class="breadcrumb" aria-label="Breadcrumb">
   <a routerLink="/properties">Properties</a>
   <span aria-hidden="true">/</span>
-  <span aria-current="page">{{ breadcrumbLabel() }}</span>
+  <span aria-current="page">Add property</span>
 </nav>
 
 <header class="page-header">
   <div>
-    <h1 class="page-header__title">{{ pageTitle() }}</h1>
-    @if (!isCreate()) {
-      <p class="page-header__subtitle">Update the address and manage photos for this listing.</p>
-    } @else {
-      <p class="page-header__subtitle">
-        Enter the address for a new property. You can add photos after saving.
-      </p>
-    }
+    <h1 class="page-header__title">Add property</h1>
+    <p class="page-header__subtitle">
+      Enter the address for a new property. You can add details, photos, and financials after saving.
+    </p>
   </div>
 </header>
 
-@if (!isCreate() && detail.isLoading() && !detail.hasValue()) {
-  <div class="card form-card" aria-busy="true">
-    <span class="visually-hidden">Loading property…</span>
-    <div class="form-skeleton">
-      <span class="skeleton skeleton-label"></span>
-      <span class="skeleton skeleton-input"></span>
-      <span class="skeleton skeleton-label"></span>
-      <span class="skeleton skeleton-input"></span>
-      <span class="skeleton skeleton-label"></span>
-      <span class="skeleton skeleton-input"></span>
+<form
+  class="card form-card"
+  (submit)="$event.preventDefault(); save()"
+>
+  <div class="form-grid">
+    <div class="field form-span">
+      <label for="property-name">
+        Name <span class="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="property-name"
+        class="input"
+        type="text"
+        [formField]="propertyForm.name"
+      />
+    </div>
+
+    <div class="field form-span">
+      <label for="property-address">
+        Address line 1 <span class="required" aria-hidden="true">*</span>
+      </label>
+      <div class="address-autocomplete">
+        <input
+          id="property-address"
+          class="input"
+          type="text"
+          [formField]="propertyForm.addressLine1"
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="addressSuggestionsOpen()"
+          aria-controls="property-address-suggestions"
+          (input)="onAddressInput($event)"
+          (focus)="onAddressFocus()"
+          (blur)="onAddressBlur()"
+        />
+        @if (addressSuggestionsOpen()) {
+          <ul
+            id="property-address-suggestions"
+            class="address-suggestions"
+            role="listbox"
+          >
+            @if (addressSuggestionsLoading() && addressSuggestions().length === 0) {
+              <li class="address-suggestion address-suggestion--status" role="status">
+                Searching…
+              </li>
+            }
+            @for (suggestion of addressSuggestions(); track suggestion.id) {
+              <li role="option">
+                <button
+                  type="button"
+                  class="address-suggestion"
+                  (mousedown)="$event.preventDefault(); selectAddressSuggestion(suggestion)"
+                >
+                  {{ suggestion.label }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="property-city">
+        City <span class="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="property-city"
+        class="input"
+        type="text"
+        [formField]="propertyForm.city"
+      />
+    </div>
+
+    <div class="field">
+      <label for="property-region">
+        State / region <span class="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="property-region"
+        class="input"
+        type="text"
+        [formField]="propertyForm.region"
+      />
+    </div>
+
+    <div class="field">
+      <label for="property-postal">
+        Postal code <span class="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="property-postal"
+        class="input"
+        type="text"
+        [formField]="propertyForm.postalCode"
+      />
     </div>
   </div>
-} @else if (!isCreate() && detail.error()) {
-  <p class="alert alert--danger" role="alert">Could not load this property.</p>
-} @else {
-  <form
-    class="card form-card"
-    (submit)="$event.preventDefault(); save()"
-    (input)="onFormEdited()"
-  >
-    <div class="form-grid">
-      <div class="field form-span">
-        <label for="property-name">
-          Name <span class="required" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="property-name"
-          class="input"
-          type="text"
-          [formField]="propertyForm.name"
-        />
-      </div>
 
-      <div class="field form-span">
-        <label for="property-address">
-          Address line 1 <span class="required" aria-hidden="true">*</span>
-        </label>
-        <div class="address-autocomplete">
-          <input
-            id="property-address"
-            class="input"
-            type="text"
-            [formField]="propertyForm.addressLine1"
-            autocomplete="off"
-            role="combobox"
-            aria-autocomplete="list"
-            [attr.aria-expanded]="addressSuggestionsOpen()"
-            aria-controls="property-address-suggestions"
-            (input)="onAddressInput($event)"
-            (focus)="onAddressFocus()"
-            (blur)="onAddressBlur()"
-          />
-          @if (addressSuggestionsOpen()) {
-            <ul
-              id="property-address-suggestions"
-              class="address-suggestions"
-              role="listbox"
-            >
-              @if (addressSuggestionsLoading() && addressSuggestions().length === 0) {
-                <li class="address-suggestion address-suggestion--status" role="status">
-                  Searching…
-                </li>
-              }
-              @for (suggestion of addressSuggestions(); track suggestion.id) {
-                <li role="option">
-                  <button
-                    type="button"
-                    class="address-suggestion"
-                    (mousedown)="$event.preventDefault(); selectAddressSuggestion(suggestion)"
-                  >
-                    {{ suggestion.label }}
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="property-city">
-          City <span class="required" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="property-city"
-          class="input"
-          type="text"
-          [formField]="propertyForm.city"
-        />
-      </div>
-
-      <div class="field">
-        <label for="property-region">
-          State / region <span class="required" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="property-region"
-          class="input"
-          type="text"
-          [formField]="propertyForm.region"
-        />
-      </div>
-
-      <div class="field">
-        <label for="property-postal">
-          Postal code <span class="required" aria-hidden="true">*</span>
-        </label>
-        <input
-          id="property-postal"
-          class="input"
-          type="text"
-          [formField]="propertyForm.postalCode"
-        />
-      </div>
-    </div>
-
-    @if (error()) {
-      <p class="alert alert--danger" role="alert">{{ error() }}</p>
-    }
-
-    <div class="card__footer">
-      <p
-        class="form-saved"
-        [class.alert]="saved()"
-        [class.alert--success]="saved()"
-        [class.visually-hidden]="!saved()"
-        role="status"
-      >{{ saved() ? 'Changes saved' : '' }}</p>
-      <a routerLink="/properties" class="btn btn--secondary">Cancel</a>
-      <button class="btn btn--primary" type="submit" [disabled]="busy()">
-        {{ busy() ? 'Saving…' : isCreate() ? 'Create property' : 'Save changes' }}
-      </button>
-    </div>
-  </form>
-
-  @if (!isCreate() && propertyId()) {
-    <app-property-photos
-      [propertyId]="propertyId()!"
-      [photos]="photos()"
-      (refreshed)="onPhotosRefreshed($event)"
-    />
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
   }
-}
+
+  <div class="card__footer">
+    <a routerLink="/properties" class="btn btn--secondary">Cancel</a>
+    <button class="btn btn--primary" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : 'Create property' }}
+    </button>
+  </div>
+</form>
