@@ -7,7 +7,7 @@
     <div>
       <h2 class="card__title" id="property-photos-heading">Photos</h2>
       <p class="card__description">
-        Add up to {{ maxPhotos }} images. Location and camera metadata are removed when you upload.
+        Add up to {{ maxPhotos }} images. Large photos are automatically resized and compressed on upload. Location and camera metadata are removed.
       </p>
     </div>
     <span class="badge badge--neutral tabular">{{ photos().length }} / {{ maxPhotos }}</span>
@@ -59,7 +59,7 @@
       class="btn btn--secondary"
       [attr.aria-disabled]="busy() || photos().length >= maxPhotos ? 'true' : null"
     >
-      {{ busy() ? 'Uploading…' : 'Choose photo' }}
+      {{ choosePhotoLabel() }}
     </span>
   </label>
 </section>

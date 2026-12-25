@@ -5,6 +5,11 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { PropertyPhoto, PropertyWithPhotos } from '@re-property-crm/shared';
+import {
+  MAX_PHOTO_UPLOAD_BYTES,
+  PhotoPrepareError,
+  propertyPhotoPreparer,
+} from './prepare-property-photo';
 import { PropertyPhotos } from './property-photos';
 
 const PROPERTY_ID = 'prop-1';
@@ -227,5 +232,169 @@ describe('PropertyPhotos lightbox', () => {
     expect(document.body.classList.contains('scroll-locked')).toBe(true);
     fixture.destroy();
     expect(document.body.classList.contains('scroll-locked')).toBe(false);
+  });
+});
+
+describe('PropertyPhotos upload', () => {
+  let fixture: ComponentFixture<PropertyPhotos>;
+  let http: HttpTestingController;
+  let prepare: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [PropertyPhotos],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(PropertyPhotos);
+    fixture.componentRef.setInput('propertyId', PROPERTY_ID);
+    fixture.componentRef.setInput('photos', []);
+    fixture.detectChanges();
+    prepare = vi.spyOn(propertyPhotoPreparer, 'prepare');
+  });
+
+  afterEach(() => {
+    prepare.mockRestore();
+    fixture.destroy();
+    http.verify();
+  });
+
+  function fileInput(): HTMLInputElement {
+    return fixture.nativeElement.querySelector('.upload input') as HTMLInputElement;
+  }
+
+  async function chooseFile(file: File): Promise<void> {
+    const input = fileInput();
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: {
+        0: file,
+        length: 1,
+        item: (index: number) => (index === 0 ? file : null),
+      },
+    });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
+    fixture.detectChanges();
+  }
+
+  function processedFile(): File {
+    return new File([new Uint8Array(24)], 'porch.jpg', { type: 'image/jpeg' });
+  }
+
+  it('explains that large photos are resized and metadata is removed', () => {
+    const copy = fixture.nativeElement.textContent as string;
+    expect(copy).toContain('Large photos are automatically resized and compressed');
+    expect(copy).toContain('Location and camera metadata are removed');
+  });
+
+  it('posts the processed JPEG even when the picker file is larger than 10 MB', async () => {
+    const prepared = processedFile();
+    prepare.mockResolvedValue(prepared);
+    const oversized = new File(
+      [new Uint8Array(MAX_PHOTO_UPLOAD_BYTES + 32)],
+      'patio.png',
+      { type: 'image/png' },
+    );
+
+    await chooseFile(oversized);
+
+    const req = http.expectOne(`/api/properties/${PROPERTY_ID}/photos`);
+    expect(req.request.method).toBe('POST');
+    const body = req.request.body as FormData;
+    const uploaded = body.get('file') as File;
+    expect(uploaded).toBe(prepared);
+    expect(uploaded.name).toBe('porch.jpg');
+    expect(uploaded.type).toBe('image/jpeg');
+    expect(uploaded.size).toBeLessThan(oversized.size);
+
+    req.flush({
+      id: PROPERTY_ID,
+      photos: [photo('p1', 0)],
+    } as PropertyWithPhotos);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('shows Preparing while the photo is processed, then Uploading', async () => {
+    let resolvePrepare: ((file: File) => void) | undefined;
+    prepare.mockImplementation(
+      () =>
+        new Promise<File>((resolve) => {
+          resolvePrepare = resolve;
+        }),
+    );
+
+    const choosePromise = chooseFile(
+      new File([new Uint8Array(16)], 'front.jpg', { type: 'image/jpeg' }),
+    );
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Preparing…');
+
+    resolvePrepare?.(processedFile());
+    await choosePromise;
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Uploading…');
+
+    const req = http.expectOne(`/api/properties/${PROPERTY_ID}/photos`);
+    req.flush({
+      id: PROPERTY_ID,
+      photos: [photo('p1', 0)],
+    } as PropertyWithPhotos);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('does not POST the raw file when decoding fails', async () => {
+    prepare.mockRejectedValue(
+      new PhotoPrepareError(
+        'decode',
+        'Could not read this photo. Choose a JPEG, PNG, or WebP image and try again.',
+      ),
+    );
+
+    await chooseFile(new File([new Uint8Array(16)], 'broken.heic', { type: 'image/heic' }));
+
+    http.expectNone(`/api/properties/${PROPERTY_ID}/photos`);
+    expect(fixture.nativeElement.textContent).toContain('Could not read this photo');
+    expect(fixture.nativeElement.textContent).not.toContain('under 10 MB');
+  });
+
+  it('shows a distinct error when processing cannot fit the photo under the limit', async () => {
+    prepare.mockRejectedValue(
+      new PhotoPrepareError(
+        'too-large',
+        'This photo is still too large after resizing and compression. Try a smaller image.',
+      ),
+    );
+
+    await chooseFile(new File([new Uint8Array(16)], 'dense.jpg', { type: 'image/jpeg' }));
+
+    http.expectNone(`/api/properties/${PROPERTY_ID}/photos`);
+    expect(fixture.nativeElement.textContent).toContain(
+      'still too large after resizing and compression',
+    );
+  });
+
+  it('shows an API upload error without implying the picker file must already be under 10 MB', async () => {
+    prepare.mockResolvedValue(processedFile());
+
+    await chooseFile(new File([new Uint8Array(16)], 'front.jpg', { type: 'image/jpeg' }));
+
+    const req = http.expectOne(`/api/properties/${PROPERTY_ID}/photos`);
+    req.flush({ message: 'File too large' }, { status: 413, statusText: 'Payload Too Large' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const copy = fixture.nativeElement.textContent as string;
+    expect(copy).toContain('Could not upload this photo');
+    expect(copy).not.toContain('under 10 MB');
   });
 });

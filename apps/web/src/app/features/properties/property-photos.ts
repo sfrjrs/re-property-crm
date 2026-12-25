@@ -17,6 +17,10 @@ import {
 import type { PropertyPhoto, PropertyWithPhotos } from '@re-property-crm/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import {
+  isPhotoPrepareError,
+  propertyPhotoPreparer,
+} from './prepare-property-photo';
 
 const MAX_PHOTOS = 5;
 const FOCUSABLE_SELECTOR =
@@ -41,6 +45,7 @@ export class PropertyPhotos {
   readonly refreshed = output<PropertyWithPhotos>();
 
   protected readonly busy = signal(false);
+  protected readonly preparing = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly lightboxIndex = signal<number | null>(null);
   protected readonly lightboxOpen = computed(() => this.lightboxIndex() !== null);
@@ -54,6 +59,12 @@ export class PropertyPhotos {
   protected readonly hasMultiplePhotos = computed(() => this.photos().length > 1);
 
   protected readonly maxPhotos = MAX_PHOTOS;
+  protected readonly choosePhotoLabel = computed(() => {
+    if (!this.busy()) {
+      return 'Choose photo';
+    }
+    return this.preparing() ? 'Preparing…' : 'Uploading…';
+  });
 
   private opener: HTMLButtonElement | null = null;
   private addedScrollLock = false;
@@ -92,12 +103,16 @@ export class PropertyPhotos {
     }
 
     this.busy.set(true);
+    this.preparing.set(true);
     this.error.set(null);
 
-    const body = new FormData();
-    body.append('file', file);
-
     try {
+      const prepared = await propertyPhotoPreparer.prepare(file);
+      this.preparing.set(false);
+
+      const body = new FormData();
+      body.append('file', prepared);
+
       const updated = await firstValueFrom(
         this.http.post<PropertyWithPhotos>(
           `${environment.apiBaseUrl}/properties/${this.propertyId()}/photos`,
@@ -105,9 +120,10 @@ export class PropertyPhotos {
         ),
       );
       this.refreshed.emit(updated);
-    } catch {
-      this.error.set('Could not upload this photo. Use JPEG, PNG, or WebP under 10 MB.');
+    } catch (error) {
+      this.error.set(uploadErrorMessage(error));
     } finally {
+      this.preparing.set(false);
       this.busy.set(false);
     }
   }
@@ -318,4 +334,17 @@ export class PropertyPhotos {
     this.unlockBodyScroll();
     this.setBackgroundInert(false);
   }
+}
+
+function uploadErrorMessage(error: unknown): string {
+  if (isPhotoPrepareError(error)) {
+    if (error.reason === 'decode') {
+      return 'Could not read this photo. Choose a JPEG, PNG, or WebP image and try again.';
+    }
+    if (error.reason === 'too-large') {
+      return 'This photo is still too large after resizing and compression. Try a smaller image.';
+    }
+    return 'Could not prepare this photo for upload. Try a JPEG, PNG, or WebP image.';
+  }
+  return 'Could not upload this photo. Try a JPEG, PNG, or WebP image.';
 }
