@@ -1,9 +1,13 @@
-import { computed, Service, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Service, signal } from '@angular/core';
 import type { EmailOtpType, Session } from '@supabase/supabase-js';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { isSupabaseConfigured, supabase } from './supabase.client';
 
 @Service()
 export class AuthService {
+  private readonly http = inject(HttpClient);
   private readonly sessionSignal = signal<Session | null>(null);
   private readonly readyPromise: Promise<void>;
   private resolveReady: () => void = () => undefined;
@@ -45,8 +49,30 @@ export class AuthService {
       return 'Add your Supabase URL and publishable key in apps/web/src/environments/environment.ts.';
     }
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error?.message ?? null;
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) {
+      return error.message;
+    }
+
+    const accessToken = data.session?.access_token;
+    if (accessToken) {
+      try {
+        await firstValueFrom(
+          this.http.post(
+            `${environment.apiBaseUrl}/auth/password-established`,
+            {},
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          ),
+        );
+      } catch {
+        // Sign-in already succeeded. The flag can be marked on a later visit.
+      }
+    }
+
+    return null;
   }
 
   async sendMagicLink(email: string, redirectTo: string): Promise<void> {

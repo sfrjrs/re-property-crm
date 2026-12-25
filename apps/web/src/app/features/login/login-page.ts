@@ -35,6 +35,7 @@ export class LoginPage {
   private readonly http = inject(HttpClient);
 
   protected readonly configured = this.auth.isConfigured;
+  protected readonly magicLinkEnabled = environment.magicLinkEnabled;
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly sentMessage = signal<string | null>(null);

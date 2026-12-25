@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import type { InvitePasswordInput } from '@re-property-crm/shared';
 import type { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -17,6 +18,15 @@ export class InvitesController {
   @Post(':token/sign-in')
   requestSignIn(@Param('token') token: string, @Req() request: Request) {
     return this.invites.requestSignIn(token, clientIp(request));
+  }
+
+  @Post(':token/password')
+  setupPassword(
+    @Param('token') token: string,
+    @Body() body: InvitePasswordInput,
+    @Req() request: Request,
+  ) {
+    return this.invites.setupPassword(token, body?.password, clientIp(request));
   }
 
   @Post(':token/accept')

@@ -5,7 +5,11 @@
       <span class="brand-name">RE Property CRM</span>
     </div>
     <h1>Sign in to your organization</h1>
-    <p class="public-lede">We’ll email you a sign-in link. No password is needed.</p>
+    @if (magicLinkEnabled) {
+      <p class="public-lede">We’ll email you a sign-in link. No password is needed.</p>
+    } @else {
+      <p class="public-lede">Enter your email and password to continue.</p>
+    }
 
     @if (!configured) {
       <p class="alert alert--warning" role="status">
@@ -19,32 +23,119 @@
       <p class="alert alert--info" role="status">{{ inviteBanner() }}</p>
     }
 
-    @if (sentMessage()) {
-      <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
-      <p class="public-lede sent-hint">Open the link on this device or another. You can close this page.</p>
-      <div class="sent-actions">
+    @if (magicLinkEnabled) {
+      @if (sentMessage()) {
+        <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
+        <p class="public-lede sent-hint">Open the link on this device or another. You can close this page.</p>
+        <div class="sent-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="busy() || !configured"
+            (click)="resendMagicLink()"
+          >
+            {{ busy() ? 'Sending link…' : 'Resend' }}
+          </button>
+          <button type="button" class="btn btn--ghost" (click)="useDifferentEmail()">
+            Use a different email
+          </button>
+        </div>
+      } @else {
+        <form novalidate (submit)="$event.preventDefault(); sendMagicLink()">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input
+              id="login-email"
+              class="input"
+              type="email"
+              autocomplete="email"
+              [formField]="magicLinkForm.email"
+            />
+          </div>
+
+          @if (error()) {
+            <p class="alert alert--danger" role="alert">{{ error() }}</p>
+          }
+
+          <button
+            class="btn btn--primary btn--block"
+            type="submit"
+            [disabled]="busy() || !configured"
+          >
+            {{ busy() ? 'Sending link…' : 'Email me a sign-in link' }}
+          </button>
+        </form>
+      }
+
+      <div class="password-backup">
         <button
           type="button"
-          class="btn btn--secondary"
-          [disabled]="busy() || !configured"
-          (click)="resendMagicLink()"
+          class="btn btn--ghost btn--sm"
+          [attr.aria-expanded]="passwordOpen()"
+          (click)="togglePassword()"
         >
-          {{ busy() ? 'Sending link…' : 'Resend' }}
+          {{ passwordOpen() ? 'Hide password sign-in' : 'Use a password instead' }}
         </button>
-        <button type="button" class="btn btn--ghost" (click)="useDifferentEmail()">
-          Use a different email
-        </button>
+
+        @if (passwordOpen()) {
+          <form (submit)="$event.preventDefault(); signIn()">
+            <div class="field">
+              <label for="password-email">Email</label>
+              <input
+                id="password-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                [formField]="credentialsForm.email"
+              />
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input
+                id="login-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                [formField]="credentialsForm.password"
+              />
+            </div>
+
+            @if (error()) {
+              <p class="alert alert--danger" role="alert">{{ error() }}</p>
+            }
+
+            <button
+              class="btn btn--secondary btn--block"
+              type="submit"
+              [disabled]="busy() || !configured"
+            >
+              {{ busy() ? 'Signing in…' : 'Sign in with password' }}
+            </button>
+          </form>
+        }
       </div>
     } @else {
-      <form novalidate (submit)="$event.preventDefault(); sendMagicLink()">
+      <form (submit)="$event.preventDefault(); signIn()">
         <div class="field">
-          <label for="login-email">Email</label>
+          <label for="password-email">Email</label>
           <input
-            id="login-email"
+            id="password-email"
             class="input"
             type="email"
             autocomplete="email"
-            [formField]="magicLinkForm.email"
+            [formField]="credentialsForm.email"
+          />
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            [formField]="credentialsForm.password"
           />
         </div>
 
@@ -57,58 +148,9 @@
           type="submit"
           [disabled]="busy() || !configured"
         >
-          {{ busy() ? 'Sending link…' : 'Email me a sign-in link' }}
+          {{ busy() ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
     }
-
-    <div class="password-backup">
-      <button
-        type="button"
-        class="btn btn--ghost btn--sm"
-        [attr.aria-expanded]="passwordOpen()"
-        (click)="togglePassword()"
-      >
-        {{ passwordOpen() ? 'Hide password sign-in' : 'Use a password instead' }}
-      </button>
-
-      @if (passwordOpen()) {
-        <form (submit)="$event.preventDefault(); signIn()">
-          <div class="field">
-            <label for="password-email">Email</label>
-            <input
-              id="password-email"
-              class="input"
-              type="email"
-              autocomplete="email"
-              [formField]="credentialsForm.email"
-            />
-          </div>
-
-          <div class="field">
-            <label for="login-password">Password</label>
-            <input
-              id="login-password"
-              class="input"
-              type="password"
-              autocomplete="current-password"
-              [formField]="credentialsForm.password"
-            />
-          </div>
-
-          @if (error()) {
-            <p class="alert alert--danger" role="alert">{{ error() }}</p>
-          }
-
-          <button
-            class="btn btn--secondary btn--block"
-            type="submit"
-            [disabled]="busy() || !configured"
-          >
-            {{ busy() ? 'Signing in…' : 'Sign in with password' }}
-          </button>
-        </form>
-      }
-    </div>
   </section>
 </main>

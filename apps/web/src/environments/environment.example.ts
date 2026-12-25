@@ -3,4 +3,5 @@ export const environment = {
   apiBaseUrl: '/api',
   supabaseUrl: 'https://YOUR_PROJECT.supabase.co',
   supabasePublishableKey: 'sb_publishable_...',
+  magicLinkEnabled: false,
 };

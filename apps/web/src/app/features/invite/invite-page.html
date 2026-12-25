@@ -66,23 +66,111 @@
         >
           {{ busy() ? 'Accepting…' : 'Accept invite' }}
         </button>
-      } @else if (sentMessage()) {
-        <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
-      } @else {
-        @if (error()) {
-          <p class="alert alert--danger" role="alert">{{ error() }}</p>
+      } @else if (magicLinkEnabled) {
+        @if (sentMessage()) {
+          <p class="alert alert--success" role="status">{{ sentMessage() }}</p>
+        } @else {
+          @if (error()) {
+            <p class="alert alert--danger" role="alert">{{ error() }}</p>
+          }
+          @if (!configured) {
+            <p class="alert alert--warning" role="status">Sign-in is not configured.</p>
+          }
+          <button
+            type="button"
+            class="btn btn--primary btn--block"
+            [disabled]="busy() || !configured"
+            (click)="sendMagicLink()"
+          >
+            {{ busy() ? 'Sending link…' : 'Email me a sign-in link' }}
+          </button>
         }
+      } @else {
         @if (!configured) {
           <p class="alert alert--warning" role="status">Sign-in is not configured.</p>
         }
-        <button
-          type="button"
-          class="btn btn--primary btn--block"
-          [disabled]="busy() || !configured"
-          (click)="sendMagicLink()"
-        >
-          {{ busy() ? 'Sending link…' : 'Email me a sign-in link' }}
-        </button>
+        @if (error()) {
+          <p class="alert alert--danger" role="alert">{{ error() }}</p>
+        }
+
+        @if (passwordMode() === 'set_password') {
+          <form (submit)="$event.preventDefault(); submitPasswordSetup()">
+            <div class="field">
+              <label for="invite-password">Password</label>
+              <input
+                id="invite-password"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                [formField]="passwordSetupForm.password"
+              />
+            </div>
+            <div class="field">
+              <label for="invite-password-confirm">Confirm password</label>
+              <input
+                id="invite-password-confirm"
+                class="input"
+                type="password"
+                autocomplete="new-password"
+                [formField]="passwordSetupForm.confirmPassword"
+              />
+            </div>
+            <button
+              class="btn btn--primary btn--block"
+              type="submit"
+              [disabled]="busy() || !configured"
+            >
+              {{ busy() ? 'Saving password…' : 'Create password and join' }}
+            </button>
+          </form>
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm invite-switch"
+            (click)="switchPasswordMode('sign_in')"
+          >
+            Sign in with an existing password
+          </button>
+        } @else {
+          <p class="public-lede">
+            Sign in as {{ preview()?.maskedEmail || 'the invited email' }} with your current password.
+          </p>
+          <form (submit)="$event.preventDefault(); signInWithExistingPassword()">
+            <div class="field">
+              <label for="invite-signin-email">Email</label>
+              <input
+                id="invite-signin-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                [formField]="existingPasswordForm.email"
+              />
+            </div>
+            <div class="field">
+              <label for="invite-signin-password">Password</label>
+              <input
+                id="invite-signin-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                [formField]="existingPasswordForm.password"
+              />
+            </div>
+            <button
+              class="btn btn--primary btn--block"
+              type="submit"
+              [disabled]="busy() || !configured"
+            >
+              {{ busy() ? 'Signing in…' : 'Sign in with existing password' }}
+            </button>
+          </form>
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm invite-switch"
+            (click)="switchPasswordMode('set_password')"
+          >
+            Create a password instead
+          </button>
+        }
       }
     }
   </section>
