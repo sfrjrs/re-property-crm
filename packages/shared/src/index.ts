@@ -74,10 +74,14 @@ export type InvitePreviewStatus =
   | 'revoked'
   | 'not_found';
 
+export type InviteNextStep = 'set_password' | 'sign_in';
+
 export interface InvitePreview {
   status: InvitePreviewStatus;
   organizationName?: string | null;
   maskedEmail?: string | null;
+  /** Present for pending invites. Tells the signed-out page which password step to show. */
+  nextStep?: InviteNextStep;
 }
 
 export interface AcceptInviteResponse {
@@ -85,6 +89,28 @@ export interface AcceptInviteResponse {
   organizationId: string;
   organizationName: string | null;
   role: MemberRole;
+}
+
+export interface InvitePasswordInput {
+  password: string;
+}
+
+export interface InvitePasswordSetupResponse {
+  maskedEmail?: string | null;
+  status: 'accepted' | 'password_set';
+  organizationId?: string;
+  organizationName?: string | null;
+  role?: MemberRole;
+}
+
+export interface SignInRequiredError {
+  code: 'sign_in_required';
+  maskedEmail: string | null;
+  message: string;
+}
+
+export interface PasswordEstablishedResponse {
+  status: 'ok';
 }
 
 export type AdminInviteStatus = 'accepted' | 'pending' | 'expired' | 'revoked';

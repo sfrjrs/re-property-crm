@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { email, form, FormField, required } from '@angular/forms/signals';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { InvitePreview } from '@re-property-crm/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -24,7 +24,7 @@ interface LoginCredentials {
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormField],
+  imports: [FormField, RouterLink],
   templateUrl: './login-page.html',
   styleUrls: ['../public-page.scss', './login-page.scss'],
 })
@@ -35,6 +35,7 @@ export class LoginPage {
   private readonly http = inject(HttpClient);
 
   protected readonly configured = this.auth.isConfigured;
+  protected readonly magicLinkEnabled = environment.magicLinkEnabled;
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly sentMessage = signal<string | null>(null);
@@ -99,6 +100,11 @@ export class LoginPage {
 
   protected togglePassword(): void {
     this.passwordOpen.update((open) => !open);
+  }
+
+  protected forgotPasswordLink(): string {
+    const next = this.nextPath();
+    return next ? `/forgot-password?next=${encodeURIComponent(next)}` : '/forgot-password';
   }
 
   protected async resendMagicLink(): Promise<void> {

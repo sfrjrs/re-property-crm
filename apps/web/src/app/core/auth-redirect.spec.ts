@@ -16,11 +16,14 @@ describe('checkYourEmailMessage', () => {
 });
 
 describe('safeNextPath', () => {
-  it('allowlists invite, properties, admin, and confirm-email paths', () => {
+  it('allowlists invite, properties, admin, confirm-email, and password-reset paths', () => {
     expect(safeNextPath('/invite/abc123')).toBe('/invite/abc123');
     expect(safeNextPath('/properties')).toBe('/properties');
     expect(safeNextPath('/admin')).toBe('/admin');
     expect(safeNextPath('/confirm-email/xyz')).toBe('/confirm-email/xyz');
+    expect(safeNextPath('/forgot-password')).toBe('/forgot-password');
+    expect(safeNextPath('/reset-password')).toBe('/reset-password');
+    expect(safeNextPath('/login')).toBe('/login');
   });
 
   it('reads an invite return path from redirect_to', () => {
@@ -37,8 +40,8 @@ describe('safeNextPath', () => {
     expect(safeNextPath('https://evil.example/phish')).toBe('/properties');
     expect(safeNextPath('//evil.example')).toBe('/properties');
     expect(safeNextPath('/\\evil')).toBe('/properties');
-    expect(safeNextPath('/login')).toBe('/properties');
     expect(safeNextPath('/invite/abc/extra')).toBe('/properties');
+    expect(safeNextPath('/forgot-password/extra')).toBe('/properties');
     expect(safeNextPath(null)).toBe('/properties');
   });
 });

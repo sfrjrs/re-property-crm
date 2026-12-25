@@ -31,3 +31,19 @@ export function isInviteEmailMismatch(error: unknown): boolean {
     'Invite email does not match the signed-in user',
   );
 }
+
+export function apiErrorCode(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse)) {
+    return null;
+  }
+  const code = error.error?.code;
+  return typeof code === 'string' && code.trim() ? code : null;
+}
+
+export function isSignInRequired(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 409 &&
+    apiErrorCode(error) === 'sign_in_required'
+  );
+}

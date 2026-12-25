@@ -15,6 +15,10 @@ export function checkYourEmailMessage(email: string): string {
   return `If ${email} has access, we sent a sign-in link.`;
 }
 
+export function checkYourResetEmailMessage(email: string): string {
+  return `If ${email} has an account, we sent a password reset link.`;
+}
+
 export function isOtpType(value: string | null | undefined): boolean {
   return Boolean(value && OTP_TYPES.has(value));
 }
@@ -53,13 +57,28 @@ export function safeNextPath(raw: string | null | undefined): string {
   }
 
   const pathname = url.pathname;
-  if (pathname === '/properties' || pathname === '/admin') {
+  if (
+    pathname === '/properties' ||
+    pathname === '/admin' ||
+    pathname === '/login' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password'
+  ) {
     return pathname;
   }
   if (/^\/invite\/[^/]+$/.test(pathname) || /^\/confirm-email\/[^/]+$/.test(pathname)) {
     return pathname;
   }
   return DEFAULT_NEXT;
+}
+
+export function passwordResetRedirectTo(next?: string | null): string {
+  const origin = window.location.origin;
+  const safe = next ? safeNextPath(next) : '';
+  if (safe && safe !== DEFAULT_NEXT) {
+    return `${origin}/reset-password?next=${encodeURIComponent(safe)}`;
+  }
+  return `${origin}/reset-password`;
 }
 
 export function magicLinkRedirectTo(next?: string | null): string {
