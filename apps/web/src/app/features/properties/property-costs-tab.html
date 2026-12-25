@@ -1,0 +1,76 @@
+<form class="detail-stack" (submit)="$event.preventDefault(); save()">
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">Property tax</h2></div>
+    <div class="fields-grid fields-grid--3">
+      <div class="field">
+        <label for="cost-tax">Annual property tax <span class="visually-hidden">(US dollars)</span></label>
+        <div class="input-group">
+          <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+          <input id="cost-tax" class="input" type="text" inputmode="decimal" [value]="draft().annualPropertyTax" (input)="update('annualPropertyTax', $any($event.target).value)" />
+        </div>
+        @if (taxHint(); as hint) { <p class="field-hint tabular">{{ hint }}</p> }
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">Insurance</h2></div>
+    <div class="fields-grid fields-grid--3">
+      <div class="field">
+        <label for="cost-carrier">Insurance carrier</label>
+        <input id="cost-carrier" class="input" type="text" [value]="draft().insuranceCarrier" (input)="update('insuranceCarrier', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="cost-premium">Annual premium <span class="visually-hidden">(US dollars)</span></label>
+        <div class="input-group">
+          <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+          <input id="cost-premium" class="input" type="text" inputmode="decimal" [value]="draft().annualInsurancePremium" (input)="update('annualInsurancePremium', $any($event.target).value)" />
+        </div>
+        @if (insuranceHint(); as hint) { <p class="field-hint tabular">{{ hint }}</p> }
+      </div>
+      <div class="field">
+        <label for="cost-renewal">
+          Renewal date
+          @if (renewalBadge(); as badge) {
+            <span [class]="badge.className">{{ badge.label }}</span>
+          }
+        </label>
+        <input id="cost-renewal" class="input" type="date" [value]="draft().insuranceRenewalDate" (input)="update('insuranceRenewalDate', $any($event.target).value)" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">HOA</h2></div>
+    <div class="fields-grid fields-grid--3">
+      <div class="field">
+        <label for="cost-hoa-name">HOA name</label>
+        <input id="cost-hoa-name" class="input" type="text" [value]="draft().hoaName" (input)="update('hoaName', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="cost-hoa-dues">HOA dues <span class="visually-hidden">(US dollars per month)</span></label>
+        <div class="input-group">
+          <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+          <input id="cost-hoa-dues" class="input" type="text" inputmode="decimal" [value]="draft().monthlyHoaDues" (input)="update('monthlyHoaDues', $any($event.target).value)" />
+          <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">/mo</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cost-hoa-contact">HOA contact</label>
+        <input id="cost-hoa-contact" class="input" type="text" [value]="draft().hoaContact" (input)="update('hoaContact', $any($event.target).value)" />
+      </div>
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+
+  <div class="save-bar">
+    <p class="save-bar__status" [class.alert]="savedMessage()" [class.alert--success]="savedMessage()" [class.visually-hidden]="!savedMessage()" role="status">
+      {{ savedMessage() ? 'Changes saved' : '' }}
+    </p>
+    <button type="button" class="btn btn--secondary" (click)="reset()">Cancel</button>
+    <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+  </div>
+</form>

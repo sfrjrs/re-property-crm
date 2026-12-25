@@ -1,0 +1,110 @@
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a routerLink="/properties">Properties</a>
+  <span aria-hidden="true">/</span>
+  <span aria-current="page">{{ detail.hasValue() ? detail.value()!.name : 'Property' }}</span>
+</nav>
+
+@if (detail.isLoading() && !detail.hasValue()) {
+  <header class="page-header">
+    <div>
+      <h1 class="page-header__title">Loading property…</h1>
+    </div>
+  </header>
+  <app-property-kpi-strip [loading]="true" />
+} @else if (detail.error()) {
+  <p class="alert alert--danger" role="alert">Could not load this property.</p>
+} @else if (detail.hasValue()) {
+  <header class="page-header">
+    <div>
+      <div class="detail-title-row">
+        <h1 class="page-header__title">{{ detail.value()!.name }}</h1>
+        @if (detail.value()!.occupancyStatus; as status) {
+          <span [class]="occupancyBadgeClass(status)">{{ occupancyLabels[status] }}</span>
+        }
+      </div>
+      <p class="page-header__subtitle">{{ fullAddress(detail.value()!) }}</p>
+    </div>
+  </header>
+
+  <app-property-kpi-strip [property]="detail.value()!" />
+
+  <div class="tabs" role="tablist" aria-label="Property sections">
+    @for (tab of tabs; track tab.id; let i = $index) {
+      <button
+        type="button"
+        class="tabs__tab"
+        role="tab"
+        [id]="'tab-' + tab.id"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [attr.aria-controls]="'panel-' + tab.id"
+        [attr.aria-label]="tab.description || tab.label"
+        [attr.tabindex]="focusedTab() === tab.id ? 0 : -1"
+        (click)="onTabClick(tab.id)"
+        (keydown)="onTabKeydown($event, i)"
+      >
+        {{ tab.label }}
+        @if (dirty() && activeTab() === tab.id) {
+          <span class="tabs__dirty" aria-hidden="true"></span>
+          <span class="visually-hidden">(unsaved changes)</span>
+        }
+      </button>
+    }
+  </div>
+
+  @if (pendingTab()) {
+    <div class="unsaved-bar" role="status">
+      <span>You have unsaved changes on {{ tabLabel(activeTab()) }}.</span>
+      <button type="button" class="btn btn--primary btn--sm" (click)="saveAndContinue()">Save & continue</button>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="discardAndContinue()">Discard changes</button>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="keepEditing()">Keep editing</button>
+    </div>
+  }
+
+  <div
+    role="tabpanel"
+    [id]="'panel-' + activeTab()"
+    [attr.aria-labelledby]="'tab-' + activeTab()"
+    tabindex="0"
+  >
+    @switch (activeTab()) {
+      @case ('details') {
+        <app-property-details-tab
+          [property]="detail.value()!"
+          (saved)="onSaved($event)"
+          (photosRefreshed)="onPhotosRefreshed($event)"
+          (dirtyChange)="onDirtyChange($event)"
+        />
+      }
+      @case ('financials') {
+        <app-property-financials-tab
+          [property]="detail.value()!"
+          (saved)="onSaved($event)"
+          (dirtyChange)="onDirtyChange($event)"
+        />
+      }
+      @case ('leasing') {
+        <app-property-leasing-tab
+          [property]="detail.value()!"
+          (saved)="onSaved($event)"
+          (detailRefresh)="reloadDetail()"
+          (dirtyChange)="onDirtyChange($event)"
+        />
+      }
+      @case ('costs') {
+        <app-property-costs-tab
+          [property]="detail.value()!"
+          (saved)="onSaved($event)"
+          (dirtyChange)="onDirtyChange($event)"
+        />
+      }
+      @case ('maintenance') {
+        <app-property-maintenance-tab
+          [property]="detail.value()!"
+          (saved)="onSaved($event)"
+          (detailRefresh)="reloadDetail()"
+          (dirtyChange)="onDirtyChange($event)"
+        />
+      }
+    }
+  </div>
+}

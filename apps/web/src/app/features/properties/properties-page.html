@@ -64,32 +64,48 @@
           </button>
         </div>
       } @else {
-        <table class="table" role="table">
+        <table class="table table--properties" role="table">
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Property</th>
-              <th scope="col" role="columnheader">Address</th>
-              <th scope="col" role="columnheader">City</th>
-              <th scope="col" role="columnheader">State / region</th>
-              <th scope="col" role="columnheader">Postal code</th>
+              <th scope="col" role="columnheader">Location</th>
+              <th scope="col" role="columnheader">Occupancy</th>
+              <th scope="col" role="columnheader" class="num">Monthly rent</th>
               <th scope="col" role="columnheader"><span class="visually-hidden">Open</span></th>
             </tr>
           </thead>
           <tbody role="rowgroup">
             @for (property of filteredProperties(); track property.id) {
               <tr role="row">
-                <td class="table__primary-cell" data-label="Property" role="cell">
+                <td class="table__primary-cell cell-name" data-label="Property" role="cell">
                   <a
                     class="table__link table__primary"
                     [routerLink]="['/properties', property.id]"
                   >
                     {{ property.name }}
                   </a>
+                  @if (physicalSummary(property); as summary) {
+                    <span class="row-sub">{{ summary }}</span>
+                  }
                 </td>
-                <td data-label="Address" role="cell">{{ property.addressLine1 }}</td>
-                <td data-label="City" role="cell">{{ property.city }}</td>
-                <td data-label="State / region" role="cell">{{ property.region }}</td>
-                <td class="tabular" data-label="Postal code" role="cell">{{ property.postalCode }}</td>
+                <td class="cell-location" data-label="Location" role="cell">
+                  {{ property.addressLine1 }}
+                  <span class="row-sub">{{ locationLine(property) }}</span>
+                </td>
+                <td class="cell-occupancy" data-label="Occupancy" role="cell">
+                  @if (property.occupancyStatus; as status) {
+                    <span [class]="occupancyBadgeClass(status)">{{ occupancyLabels[status] }}</span>
+                  } @else {
+                    <span class="dash occupancy-empty">—<span class="visually-hidden">Not set</span></span>
+                  }
+                </td>
+                <td class="num cell-rent" data-label="Monthly rent" role="cell">
+                  @if (property.monthlyRent != null) {
+                    <span class="rent-amount">{{ formatMoney(property.monthlyRent) }}</span><span class="rent-suffix">/mo</span>
+                  } @else {
+                    <span class="dash">—<span class="visually-hidden">Not set</span></span>
+                  }
+                </td>
                 <td class="table__chevron" aria-hidden="true" role="cell">›</td>
               </tr>
             }

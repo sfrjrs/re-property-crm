@@ -20,6 +20,8 @@ type GeoapifyFeature = {
     state_code?: string;
     postcode?: string;
     country_code?: string;
+    lat?: number;
+    lon?: number;
   };
 };
 
@@ -27,11 +29,17 @@ type NominatimResult = {
   place_id: number;
   display_name: string;
   importance?: number;
+  lat?: string;
+  lon?: string;
   address?: Record<string, string | undefined>;
 };
 
 type CensusMatch = {
   matchedAddress?: string;
+  coordinates?: {
+    x?: number;
+    y?: number;
+  };
   addressComponents?: {
     city?: string;
     state?: string;
@@ -42,6 +50,21 @@ type CensusMatch = {
     toAddress?: string;
   };
 };
+
+function parseCoordinate(
+  value: number | string | null | undefined,
+  min: number,
+  max: number,
+): number | null {
+  if (value == null || value === '') {
+    return null;
+  }
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return null;
+  }
+  return parsed;
+}
 
 @Injectable()
 export class AddressService {
@@ -199,6 +222,8 @@ export class AddressService {
       city,
       region,
       postalCode,
+      latitude: parseCoordinate(match.coordinates?.y, -90, 90),
+      longitude: parseCoordinate(match.coordinates?.x, -180, 180),
       source: 'census',
     };
   }
@@ -300,6 +325,8 @@ export class AddressService {
       city,
       region,
       postalCode,
+      latitude: parseCoordinate(props.lat, -90, 90),
+      longitude: parseCoordinate(props.lon, -180, 180),
       source: 'geoapify',
     };
   }
@@ -389,6 +416,8 @@ export class AddressService {
       city,
       region,
       postalCode,
+      latitude: parseCoordinate(item.lat, -90, 90),
+      longitude: parseCoordinate(item.lon, -180, 180),
       source: 'nominatim',
     };
   }

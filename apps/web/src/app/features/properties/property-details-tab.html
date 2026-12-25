@@ -1,0 +1,122 @@
+<form class="detail-stack" (submit)="$event.preventDefault(); save()">
+  <section class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Address & identity</h2>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field form-span">
+        <label for="detail-name">Name <span class="required" aria-hidden="true">*</span></label>
+        <input id="detail-name" class="input" type="text" [value]="draft().name" (input)="update('name', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['name'] ? 'true' : null" />
+        @if (fieldErrors()['name']) { <p class="field-error">{{ fieldErrors()['name'] }}</p> }
+      </div>
+      <div class="field form-span">
+        <label for="detail-address">Address line 1 <span class="required" aria-hidden="true">*</span></label>
+        <div class="address-autocomplete">
+          <input
+            id="detail-address"
+            class="input"
+            type="text"
+            [value]="draft().addressLine1"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="addressSuggestionsOpen()"
+            (input)="onAddressInput($event)"
+          />
+          @if (addressSuggestionsOpen()) {
+            <ul class="address-suggestions" role="listbox">
+              @for (suggestion of addressSuggestions(); track suggestion.id) {
+                <li role="option">
+                  <button type="button" class="address-suggestion" (mousedown)="$event.preventDefault(); selectAddressSuggestion(suggestion)">
+                    {{ suggestion.label }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="detail-city">City <span class="required" aria-hidden="true">*</span></label>
+        <input id="detail-city" class="input" type="text" [value]="draft().city" (input)="update('city', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="detail-region">State / region <span class="required" aria-hidden="true">*</span></label>
+        <input id="detail-region" class="input" type="text" [value]="draft().region" (input)="update('region', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="detail-postal">Postal code <span class="required" aria-hidden="true">*</span></label>
+        <input id="detail-postal" class="input" type="text" [value]="draft().postalCode" (input)="update('postalCode', $any($event.target).value)" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Physical specs</h2>
+      </div>
+    </div>
+    <div class="fields-grid fields-grid--3">
+      <div class="field">
+        <label for="detail-type">Property type</label>
+        <select id="detail-type" class="select" [value]="draft().propertyType" (change)="update('propertyType', $any($event.target).value)">
+          <option value="">Not set</option>
+          @for (type of typeOptions; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="detail-beds">Beds</label>
+        <input id="detail-beds" class="input tabular" type="text" inputmode="numeric" [value]="draft().bedrooms" (input)="update('bedrooms', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="detail-baths">Baths</label>
+        <input id="detail-baths" class="input tabular" type="text" inputmode="decimal" [value]="draft().bathrooms" (input)="update('bathrooms', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="detail-living">Living area <span class="visually-hidden">(square feet)</span></label>
+        <div class="input-group">
+          <input id="detail-living" class="input" type="text" inputmode="numeric" [value]="draft().livingAreaSqft" (input)="update('livingAreaSqft', $any($event.target).value)" />
+          <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">sq ft</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="detail-lot">Lot size <span class="visually-hidden">(square feet)</span></label>
+        <div class="input-group">
+          <input id="detail-lot" class="input" type="text" inputmode="numeric" [value]="draft().lotSizeSqft" (input)="update('lotSizeSqft', $any($event.target).value)" />
+          <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">sq ft</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="detail-year">Year built</label>
+        <input id="detail-year" class="input tabular" type="text" inputmode="numeric" [value]="draft().yearBuilt" (input)="update('yearBuilt', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="detail-parking">Parking / garage</label>
+        <input id="detail-parking" class="input" type="text" [value]="draft().parkingGarage" (input)="update('parkingGarage', $any($event.target).value)" />
+      </div>
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+
+  <div class="save-bar">
+    <p class="save-bar__status" [class.alert]="savedMessage()" [class.alert--success]="savedMessage()" [class.visually-hidden]="!savedMessage()" role="status">
+      {{ savedMessage() ? 'Changes saved' : '' }}
+    </p>
+    <button type="button" class="btn btn--secondary" (click)="reset()">Cancel</button>
+    <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+  </div>
+</form>
+
+<app-property-photos
+  [propertyId]="property().id"
+  [photos]="photos()"
+  (refreshed)="onPhotosRefreshed($event)"
+/>

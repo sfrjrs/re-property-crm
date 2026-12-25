@@ -12,6 +12,13 @@ import { RouterLink } from '@angular/router';
 import type { Property } from '@re-property-crm/shared';
 import { environment } from '../../../environments/environment';
 import { OrganizationService } from '../../core/organization.service';
+import {
+  formatMoney,
+  locationLine,
+  OCCUPANCY_LABELS,
+  occupancyBadgeClass,
+  physicalSummary,
+} from './property-format';
 
 @Component({
   selector: 'app-properties-page',
@@ -27,6 +34,7 @@ export class PropertiesPage {
 
   protected readonly searchQuery = signal('');
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
+  protected readonly occupancyLabels = OCCUPANCY_LABELS;
 
   constructor() {
     effect(() => {
@@ -40,7 +48,7 @@ export class PropertiesPage {
     if (!organizationId) {
       return undefined;
     }
-    return `${environment.apiBaseUrl}/properties`;
+    return `${environment.apiBaseUrl}/properties?org=${organizationId}`;
   });
 
   protected readonly filteredProperties = computed(() => {
@@ -69,6 +77,11 @@ export class PropertiesPage {
     }
     return `${total} ${noun}`;
   });
+
+  protected physicalSummary = physicalSummary;
+  protected locationLine = locationLine;
+  protected occupancyBadgeClass = occupancyBadgeClass;
+  protected formatMoney = formatMoney;
 
   protected onSearch(event: Event): void {
     this.searchQuery.set((event.target as HTMLInputElement).value);

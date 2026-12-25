@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
-import type { UpsertPropertyInput } from '@re-property-crm/shared';
+import type {
+  UpdatePropertyInput,
+  UpsertMaintenanceRecordInput,
+  UpsertPropertyInput,
+} from '@re-property-crm/shared';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { OrganizationId } from '../auth/organization.decorator.js';
@@ -30,6 +34,15 @@ export class PropertiesController {
     @OrganizationId() organizationId: string,
   ) {
     return this.properties.list(user, organizationId);
+  }
+
+  @Get(':id/maintenance')
+  listMaintenance(
+    @CurrentUser() user: AuthenticatedUser,
+    @OrganizationId() organizationId: string,
+    @Param('id') propertyId: string,
+  ) {
+    return this.properties.listMaintenance(user, organizationId, propertyId);
   }
 
   @Get(':id')
@@ -50,14 +63,61 @@ export class PropertiesController {
     return this.properties.create(user, organizationId, body);
   }
 
+  @Patch(':id/maintenance/:recordId')
+  updateMaintenance(
+    @CurrentUser() user: AuthenticatedUser,
+    @OrganizationId() organizationId: string,
+    @Param('id') propertyId: string,
+    @Param('recordId') recordId: string,
+    @Body() body: UpsertMaintenanceRecordInput,
+  ) {
+    return this.properties.updateMaintenance(
+      user,
+      organizationId,
+      propertyId,
+      recordId,
+      body,
+    );
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() user: AuthenticatedUser,
     @OrganizationId() organizationId: string,
     @Param('id') propertyId: string,
-    @Body() body: UpsertPropertyInput,
+    @Body() body: UpdatePropertyInput,
   ) {
     return this.properties.update(user, organizationId, propertyId, body);
+  }
+
+  @Post(':id/maintenance')
+  createMaintenance(
+    @CurrentUser() user: AuthenticatedUser,
+    @OrganizationId() organizationId: string,
+    @Param('id') propertyId: string,
+    @Body() body: UpsertMaintenanceRecordInput,
+  ) {
+    return this.properties.createMaintenance(
+      user,
+      organizationId,
+      propertyId,
+      body,
+    );
+  }
+
+  @Delete(':id/maintenance/:recordId')
+  deleteMaintenance(
+    @CurrentUser() user: AuthenticatedUser,
+    @OrganizationId() organizationId: string,
+    @Param('id') propertyId: string,
+    @Param('recordId') recordId: string,
+  ) {
+    return this.properties.deleteMaintenance(
+      user,
+      organizationId,
+      propertyId,
+      recordId,
+    );
   }
 
   @Post(':id/photos')

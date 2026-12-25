@@ -1,0 +1,213 @@
+<form class="detail-stack" (submit)="$event.preventDefault(); save()">
+  <section class="card">
+    <div class="card__header"><h2 class="card__title">Condition & major systems</h2></div>
+    <div class="fields-grid fields-grid--4">
+      <div class="field">
+        <label for="maint-condition">Condition rating</label>
+        <select id="maint-condition" class="select" [value]="draft().conditionRating" (change)="update('conditionRating', $any($event.target).value)">
+          <option value="">Not rated</option>
+          @for (rating of conditionOptions; track rating) {
+            <option [value]="rating">{{ conditionLabels[rating] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="maint-roof">Roof install year</label>
+        <input id="maint-roof" class="input tabular" type="text" inputmode="numeric" [value]="draft().roofInstallYear" (input)="update('roofInstallYear', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="maint-hvac">HVAC install year</label>
+        <input id="maint-hvac" class="input tabular" type="text" inputmode="numeric" [value]="draft().hvacInstallYear" (input)="update('hvacInstallYear', $any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="maint-inspect">Last inspection date</label>
+        <input id="maint-inspect" class="input" type="date" [value]="draft().lastInspectionDate" (input)="update('lastInspectionDate', $any($event.target).value)" />
+      </div>
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+
+  <div class="save-bar">
+    <p class="save-bar__status" [class.alert]="savedMessage()" [class.alert--success]="savedMessage()" [class.visually-hidden]="!savedMessage()" role="status">
+      {{ savedMessage() ? 'Changes saved' : '' }}
+    </p>
+    <button type="button" class="btn btn--secondary" (click)="reset()">Cancel</button>
+    <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
+  </div>
+</form>
+
+<section class="card" style="margin-top: var(--space-6)">
+  <div class="card__header">
+    <h2 class="card__title">Appliances & warranties</h2>
+    <span class="badge badge--neutral tabular">{{ property().appliances.length }}</span>
+  </div>
+  @if (property().appliances.length === 0) {
+    <p class="sublist-empty">No appliances added yet.</p>
+  } @else {
+    <table class="sublist-table">
+      <thead>
+        <tr>
+          <th>Appliance</th>
+          <th>Warranty expires</th>
+          <th>Status</th>
+          <th class="sublist-table__actions"><span class="visually-hidden">Remove</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (appliance of property().appliances; track appliance.id) {
+          <tr>
+            <td>{{ appliance.name }}</td>
+            <td>
+              @if (formatDisplayDate(appliance.warrantyExpiresOn); as date) {
+                {{ date }}
+              } @else {
+                <span class="dash">—<span class="visually-hidden">Not set</span></span>
+              }
+            </td>
+            <td>
+              @if (warrantyStatus(appliance); as status) {
+                <span [class]="status.className">{{ status.label }}</span>
+              } @else {
+                <span class="dash">—<span class="visually-hidden">Not set</span></span>
+              }
+            </td>
+            <td class="sublist-table__actions">
+              <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="'Remove ' + appliance.name" (click)="removeAppliance(appliance)">×</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (!addingAppliance()) {
+    <button type="button" class="btn btn--secondary btn--sm" (click)="addingAppliance.set(true)">+ Add appliance</button>
+  } @else {
+    <div class="inline-add">
+      <div class="fields-grid">
+        <div class="field">
+          <label for="appliance-name">Appliance name <span class="required" aria-hidden="true">*</span></label>
+          <input id="appliance-name" class="input" type="text" [value]="applianceName()" (input)="applianceName.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addAppliance()" />
+        </div>
+        <div class="field">
+          <label for="appliance-expiry">Warranty expiry</label>
+          <input id="appliance-expiry" class="input" type="date" [value]="applianceExpiry()" (input)="applianceExpiry.set($any($event.target).value)" />
+        </div>
+      </div>
+      <div class="save-bar">
+        <button type="button" class="btn btn--ghost" (click)="addingAppliance.set(false)">Cancel</button>
+        <button type="button" class="btn btn--primary btn--sm" (click)="addAppliance()">Add</button>
+      </div>
+    </div>
+  }
+</section>
+
+<section class="card" style="margin-top: var(--space-6)">
+  <div class="card__header">
+    <h2 class="card__title">Maintenance history</h2>
+    @if (property().maintenanceRecords.length > 0) {
+      <span class="badge badge--neutral tabular">
+        @if (maintenanceTotals().hasThisYear) {
+          {{ formatMoney(maintenanceTotals().thisYear) }} this year ·
+        }
+        {{ formatMoney(maintenanceTotals().total) }} total
+      </span>
+    }
+  </div>
+  @if (property().maintenanceRecords.length === 0) {
+    <p class="sublist-empty">No maintenance logged yet.</p>
+  } @else {
+    <table class="sublist-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th class="num">Cost</th>
+          <th class="sublist-table__actions"><span class="visually-hidden">Remove</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (record of property().maintenanceRecords; track record.id) {
+          <tr>
+            <td>{{ formatDisplayDate(record.occurredOn) }}</td>
+            <td>
+              {{ record.summary }}
+              <span class="row-sub">{{ categoryLabels[record.category] }} · {{ statusLabels[record.status] }}</span>
+            </td>
+            <td class="num">
+              @if (formatMoney(record.cost); as cost) {
+                {{ cost }}
+              } @else {
+                <span class="dash">—<span class="visually-hidden">Not set</span></span>
+              }
+            </td>
+            <td class="sublist-table__actions">
+              <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="'Remove ' + record.summary" (click)="removeMaintenance(record)">×</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (!addingMaintenance()) {
+    <button type="button" class="btn btn--secondary btn--sm" (click)="addingMaintenance.set(true)">+ Log maintenance</button>
+  } @else {
+    <div class="inline-add">
+      <div class="fields-grid fields-grid--3">
+        <div class="field">
+          <label for="maint-date">Date <span class="required" aria-hidden="true">*</span></label>
+          <input id="maint-date" class="input" type="date" [value]="maintenanceDraft().occurredOn" (input)="updateMaintenance('occurredOn', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label for="maint-summary">Description <span class="required" aria-hidden="true">*</span></label>
+          <input id="maint-summary" class="input" type="text" [value]="maintenanceDraft().summary" (input)="updateMaintenance('summary', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label for="maint-cost">Cost <span class="visually-hidden">(US dollars)</span></label>
+          <div class="input-group">
+            <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
+            <input id="maint-cost" class="input" type="text" inputmode="decimal" [value]="maintenanceDraft().cost ?? ''" (input)="updateMaintenance('cost', $any($event.target).value)" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="maint-category">Category</label>
+          <select id="maint-category" class="select" [value]="maintenanceDraft().category ?? 'general'" (change)="updateMaintenance('category', $any($event.target).value)">
+            @for (category of categoryOptions; track category) {
+              <option [value]="category">{{ categoryLabels[category] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="maint-status">Status</label>
+          <select id="maint-status" class="select" [value]="maintenanceDraft().status ?? 'completed'" (change)="updateMaintenance('status', $any($event.target).value)">
+            @for (status of statusOptions; track status) {
+              <option [value]="status">{{ statusLabels[status] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="maint-vendor">Vendor</label>
+          <input id="maint-vendor" class="input" type="text" [value]="maintenanceDraft().vendorName ?? ''" (input)="updateMaintenance('vendorName', $any($event.target).value)" />
+        </div>
+      </div>
+      <div class="save-bar">
+        <button type="button" class="btn btn--ghost" (click)="addingMaintenance.set(false)">Cancel</button>
+        <button type="button" class="btn btn--primary btn--sm" (click)="addMaintenance()">Add</button>
+      </div>
+    </div>
+  }
+</section>
+
+@if (listStatus()) {
+  <p class="alert alert--success" role="status" style="margin-top: var(--space-4)">
+    {{ listStatus() }}
+    @if (undoAppliance()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="undoRemoveAppliance()">Undo</button>
+    }
+    @if (undoMaintenance()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="undoRemoveMaintenance()">Undo</button>
+    }
+  </p>
+}
