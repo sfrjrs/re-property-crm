@@ -6,8 +6,9 @@
         <label for="cost-tax">Annual property tax <span class="visually-hidden">(US dollars)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="cost-tax" class="input" type="text" inputmode="decimal" [value]="draft().annualPropertyTax" (input)="update('annualPropertyTax', $any($event.target).value)" />
+          <input id="cost-tax" class="input" type="text" inputmode="decimal" [value]="draft().annualPropertyTax" (input)="update('annualPropertyTax', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['annualPropertyTax'] ? 'true' : null" />
         </div>
+        @if (fieldErrors()['annualPropertyTax']) { <p class="field-error">{{ fieldErrors()['annualPropertyTax'] }}</p> }
         @if (taxHint(); as hint) { <p class="field-hint tabular">{{ hint }}</p> }
       </div>
     </div>
@@ -24,8 +25,9 @@
         <label for="cost-premium">Annual premium <span class="visually-hidden">(US dollars)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="cost-premium" class="input" type="text" inputmode="decimal" [value]="draft().annualInsurancePremium" (input)="update('annualInsurancePremium', $any($event.target).value)" />
+          <input id="cost-premium" class="input" type="text" inputmode="decimal" [value]="draft().annualInsurancePremium" (input)="update('annualInsurancePremium', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['annualInsurancePremium'] ? 'true' : null" />
         </div>
+        @if (fieldErrors()['annualInsurancePremium']) { <p class="field-error">{{ fieldErrors()['annualInsurancePremium'] }}</p> }
         @if (insuranceHint(); as hint) { <p class="field-hint tabular">{{ hint }}</p> }
       </div>
       <div class="field">
@@ -51,9 +53,10 @@
         <label for="cost-hoa-dues">HOA dues <span class="visually-hidden">(US dollars per month)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="cost-hoa-dues" class="input" type="text" inputmode="decimal" [value]="draft().monthlyHoaDues" (input)="update('monthlyHoaDues', $any($event.target).value)" />
+          <input id="cost-hoa-dues" class="input" type="text" inputmode="decimal" [value]="draft().monthlyHoaDues" (input)="update('monthlyHoaDues', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['monthlyHoaDues'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">/mo</span>
         </div>
+        @if (fieldErrors()['monthlyHoaDues']) { <p class="field-error">{{ fieldErrors()['monthlyHoaDues'] }}</p> }
       </div>
       <div class="field">
         <label for="cost-hoa-contact">HOA contact</label>

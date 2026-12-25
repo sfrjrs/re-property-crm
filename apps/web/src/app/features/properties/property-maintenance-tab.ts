@@ -1,5 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type {
   ConditionRating,
   MaintenanceCategory,
@@ -18,9 +27,9 @@ import {
   daysUntil,
   formatDisplayDate,
   formatMoney,
-  parseNumericInput,
   utcToday,
 } from './property-format';
+import { numericFieldError, readOptionalNumeric } from './property-numeric';
 
 interface ConditionDraft {
   conditionRating: ConditionRating | '';
@@ -69,6 +78,7 @@ export class PropertyMaintenanceTab {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly savedMessage = signal(false);
+  protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly addingAppliance = signal(false);
   protected readonly applianceName = signal('');
   protected readonly applianceExpiry = signal('');
@@ -103,11 +113,13 @@ export class PropertyMaintenanceTab {
   constructor() {
     effect(() => {
       const property = this.property();
-      if (this.loadedId !== property.id || !this.isDirty()) {
-        this.loadedId = property.id;
-        this.draft.set(this.fromProperty(property));
-        this.dirtyChange.emit(false);
-      }
+      untracked(() => {
+        if (this.loadedId !== property.id || !this.isDirty()) {
+          this.loadedId = property.id;
+          this.draft.set(this.fromProperty(property));
+          this.dirtyChange.emit(false);
+        }
+      });
     });
   }
 
@@ -119,18 +131,25 @@ export class PropertyMaintenanceTab {
     this.draft.set(this.fromProperty(this.property()));
     this.error.set(null);
     this.savedMessage.set(false);
+    this.fieldErrors.set({});
     this.dirtyChange.emit(false);
   }
 
   async save(): Promise<boolean> {
+    const errors = this.validate();
+    this.fieldErrors.set(errors);
+    if (Object.keys(errors).length > 0) {
+      return false;
+    }
+
     this.busy.set(true);
     this.error.set(null);
     this.savedMessage.set(false);
     const draft = this.draft();
     const body: UpdatePropertyInput = {
       conditionRating: draft.conditionRating || null,
-      roofInstallYear: parseNumericInput(draft.roofInstallYear),
-      hvacInstallYear: parseNumericInput(draft.hvacInstallYear),
+      roofInstallYear: readOptionalNumeric(draft.roofInstallYear),
+      hvacInstallYear: readOptionalNumeric(draft.hvacInstallYear),
       lastInspectionDate: draft.lastInspectionDate || null,
     };
 
@@ -218,15 +237,19 @@ export class PropertyMaintenanceTab {
     if (!draft.summary.trim() || !draft.occurredOn) {
       return;
     }
+    const costValue =
+      typeof draft.cost === 'string' ? draft.cost : draft.cost?.toString() ?? '';
+    const costError = numericFieldError(costValue, 'Cost');
+    if (costError) {
+      this.fieldErrors.set({ cost: costError });
+      return;
+    }
     await firstValueFrom(
       this.http.post<MaintenanceRecord>(
         `${environment.apiBaseUrl}/properties/${this.property().id}/maintenance`,
         {
           ...draft,
-          cost:
-            typeof draft.cost === 'string'
-              ? parseNumericInput(draft.cost)
-              : draft.cost,
+          cost: readOptionalNumeric(costValue),
         },
       ),
     );
@@ -304,6 +327,20 @@ export class PropertyMaintenanceTab {
       this.undoMaintenance.set(null);
       this.listStatus.set(null);
     }, 6000);
+  }
+
+  private validate(): Record<string, string> {
+    const draft = this.draft();
+    const errors: Record<string, string> = {};
+    const roofError = numericFieldError(draft.roofInstallYear, 'Roof install year', {
+      integer: true,
+    });
+    const hvacError = numericFieldError(draft.hvacInstallYear, 'HVAC install year', {
+      integer: true,
+    });
+    if (roofError) errors['roofInstallYear'] = roofError;
+    if (hvacError) errors['hvacInstallYear'] = hvacError;
+    return errors;
   }
 
   private fromProperty(property: Property): ConditionDraft {

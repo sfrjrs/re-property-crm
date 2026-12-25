@@ -103,10 +103,27 @@ export function optionalDate(value: unknown, field: string): string | null {
   if (!trimmed) {
     return null;
   }
-  if (!DATE_PATTERN.test(trimmed) || Number.isNaN(Date.parse(`${trimmed}T00:00:00.000Z`))) {
+  if (!DATE_PATTERN.test(trimmed) || !isRealCalendarDate(trimmed)) {
     throw new BadRequestException(`${field} must be a valid date`);
   }
   return trimmed;
+}
+
+export function requireRouteUuid(value: string, field: string): string {
+  if (!UUID_PATTERN.test(value)) {
+    throw new BadRequestException(`${field} must be a valid id`);
+  }
+  return value;
+}
+
+function isRealCalendarDate(value: string): boolean {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 export function optionalNumber(
@@ -119,6 +136,9 @@ export function optionalNumber(
   } = {},
 ): number | null {
   if (value == null || value === '') {
+    return null;
+  }
+  if (typeof value === 'string' && value.trim() === '') {
     return null;
   }
   const parsed =
@@ -329,22 +349,27 @@ export function normalizePropertyPatch(
   if (hasOwn(input, 'bedrooms')) {
     result.bedrooms = optionalNumber(input.bedrooms, 'Beds', {
       min: 0,
+      max: 32767,
       integer: true,
     });
   }
   if (hasOwn(input, 'bathrooms')) {
-    result.bathrooms = optionalNumber(input.bathrooms, 'Baths', { min: 0 });
+    result.bathrooms = optionalNumber(input.bathrooms, 'Baths', {
+      min: 0,
+      max: 999.9,
+    });
   }
   if (hasOwn(input, 'livingAreaSqft')) {
     result.livingAreaSqft = optionalNumber(
       input.livingAreaSqft,
       'Living area',
-      { min: 0, integer: true },
+      { min: 0, max: 2147483647, integer: true },
     );
   }
   if (hasOwn(input, 'lotSizeSqft')) {
     result.lotSizeSqft = optionalNumber(input.lotSizeSqft, 'Lot size', {
       min: 0,
+      max: 2147483647,
       integer: true,
     });
   }
@@ -361,6 +386,7 @@ export function normalizePropertyPatch(
   if (hasOwn(input, 'purchasePrice')) {
     result.purchasePrice = optionalNumber(input.purchasePrice, 'Purchase price', {
       min: 0,
+      max: 9_999_999_999.99,
     });
   }
   if (hasOwn(input, 'purchaseDate')) {
@@ -370,12 +396,13 @@ export function normalizePropertyPatch(
     result.estimatedMarketValue = optionalNumber(
       input.estimatedMarketValue,
       'Estimated market value',
-      { min: 0 },
+      { min: 0, max: 9_999_999_999.99 },
     );
   }
   if (hasOwn(input, 'loanBalance')) {
     result.loanBalance = optionalNumber(input.loanBalance, 'Loan balance', {
       min: 0,
+      max: 9_999_999_999.99,
     });
   }
   if (hasOwn(input, 'lenderName')) {
@@ -398,12 +425,13 @@ export function normalizePropertyPatch(
     result.monthlyMortgagePayment = optionalNumber(
       input.monthlyMortgagePayment,
       'Monthly mortgage payment',
-      { min: 0 },
+      { min: 0, max: 99_999_999.99 },
     );
   }
   if (hasOwn(input, 'monthlyRent')) {
     result.monthlyRent = optionalNumber(input.monthlyRent, 'Monthly rent', {
       min: 0,
+      max: 99_999_999.99,
     });
   }
   if (hasOwn(input, 'occupancyStatus')) {
@@ -423,7 +451,7 @@ export function normalizePropertyPatch(
     result.securityDeposit = optionalNumber(
       input.securityDeposit,
       'Security deposit',
-      { min: 0 },
+      { min: 0, max: 99_999_999.99 },
     );
   }
   if (hasOwn(input, 'currentResidentId')) {
@@ -436,7 +464,7 @@ export function normalizePropertyPatch(
     result.annualPropertyTax = optionalNumber(
       input.annualPropertyTax,
       'Annual property tax',
-      { min: 0 },
+      { min: 0, max: 99_999_999.99 },
     );
   }
   if (hasOwn(input, 'insuranceCarrier')) {
@@ -446,7 +474,7 @@ export function normalizePropertyPatch(
     result.annualInsurancePremium = optionalNumber(
       input.annualInsurancePremium,
       'Annual insurance premium',
-      { min: 0 },
+      { min: 0, max: 99_999_999.99 },
     );
   }
   if (hasOwn(input, 'insuranceRenewalDate')) {
@@ -461,6 +489,7 @@ export function normalizePropertyPatch(
   if (hasOwn(input, 'monthlyHoaDues')) {
     result.monthlyHoaDues = optionalNumber(input.monthlyHoaDues, 'HOA dues', {
       min: 0,
+      max: 99_999_999.99,
     });
   }
   if (hasOwn(input, 'hoaContact')) {
@@ -664,7 +693,10 @@ export function normalizeMaintenanceInput(
     result.vendorName = emptyToNull(input.vendorName ?? null);
   }
   if (!options.partial || input.cost !== undefined) {
-    result.cost = optionalNumber(input.cost, 'Cost', { min: 0 });
+    result.cost = optionalNumber(input.cost, 'Cost', {
+      min: 0,
+      max: 99_999_999.99,
+    });
   }
   if (!options.partial || input.notes !== undefined) {
     result.notes = emptyToNull(input.notes ?? null);

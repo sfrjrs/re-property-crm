@@ -182,11 +182,15 @@ export function monthlyEquivalent(annual: number | null): string | null {
 }
 
 export function parseNumericInput(value: string): number | null {
-  const trimmed = value.trim().replace(/[$,%\s]/g, '').replace(/,/g, '');
+  const trimmed = value.trim();
   if (!trimmed) {
     return null;
   }
-  const parsed = Number(trimmed);
+  const cleaned = trimmed.replace(/[$,%\s]/g, '').replace(/,/g, '');
+  if (!cleaned || !/^\d+(\.\d+)?$/.test(cleaned)) {
+    return null;
+  }
+  const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : null;
 }
 

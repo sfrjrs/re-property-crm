@@ -1,5 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type {
   OccupancyStatus,
   Property,
@@ -13,9 +21,9 @@ import { environment } from '../../../environments/environment';
 import {
   formatNumericInput,
   OCCUPANCY_LABELS,
-  parseNumericInput,
   residentInitials,
 } from './property-format';
+import { numericFieldError, readOptionalNumeric } from './property-numeric';
 
 interface LeasingDraft {
   occupancyStatus: OccupancyStatus | '';
@@ -56,6 +64,7 @@ export class PropertyLeasingTab {
     phone: '',
   });
   protected readonly residentStatus = signal<string | null>(null);
+  protected readonly residentError = signal<string | null>(null);
   protected readonly undoResident = signal<Resident | null>(null);
   protected readonly residentInitials = residentInitials;
   private loadedId: string | null = null;
@@ -65,11 +74,13 @@ export class PropertyLeasingTab {
   constructor() {
     effect(() => {
       const property = this.property();
-      if (this.loadedId !== property.id || !this.isDirty()) {
-        this.loadedId = property.id;
-        this.draft.set(this.fromProperty(property));
-        this.dirtyChange.emit(false);
-      }
+      untracked(() => {
+        if (this.loadedId !== property.id || !this.isDirty()) {
+          this.loadedId = property.id;
+          this.draft.set(this.fromProperty(property));
+          this.dirtyChange.emit(false);
+        }
+      });
     });
   }
 
@@ -91,6 +102,10 @@ export class PropertyLeasingTab {
     if (draft.leaseStartDate && draft.leaseEndDate && draft.leaseEndDate < draft.leaseStartDate) {
       errors['leaseEndDate'] = 'Lease end date must be on or after the start date';
     }
+    const depositError = numericFieldError(draft.securityDeposit, 'Security deposit');
+    const rentError = numericFieldError(draft.monthlyRent, 'Monthly rent');
+    if (depositError) errors['securityDeposit'] = depositError;
+    if (rentError) errors['monthlyRent'] = rentError;
     this.fieldErrors.set(errors);
     if (Object.keys(errors).length > 0) {
       return false;
@@ -103,8 +118,8 @@ export class PropertyLeasingTab {
       occupancyStatus: draft.occupancyStatus || null,
       leaseStartDate: draft.leaseStartDate || null,
       leaseEndDate: draft.leaseEndDate || null,
-      securityDeposit: parseNumericInput(draft.securityDeposit),
-      monthlyRent: parseNumericInput(draft.monthlyRent),
+      securityDeposit: readOptionalNumeric(draft.securityDeposit),
+      monthlyRent: readOptionalNumeric(draft.monthlyRent),
     };
 
     try {
@@ -187,21 +202,29 @@ export class PropertyLeasingTab {
 
   protected async createAndLink(): Promise<void> {
     const input = this.newResident();
+    this.residentError.set(null);
     if (!input.fullName.trim()) {
+      this.residentError.set('Full name is required to create a resident.');
       return;
     }
-    const created = await firstValueFrom(
-      this.http.post<Resident>(`${environment.apiBaseUrl}/residents`, {
-        fullName: input.fullName,
-        email: input.email,
-        phone: input.phone,
-      }),
-    );
-    await this.patchResident(created.id);
-    this.creatingResident.set(false);
-    this.changingResident.set(false);
-    this.newResident.set({ fullName: '', email: '', phone: '' });
-    this.residentStatus.set('Resident linked');
+    try {
+      const created = await firstValueFrom(
+        this.http.post<Resident>(`${environment.apiBaseUrl}/residents`, {
+          fullName: input.fullName,
+          email: input.email,
+          phone: input.phone,
+        }),
+      );
+      await this.patchResident(created.id);
+      this.creatingResident.set(false);
+      this.changingResident.set(false);
+      this.newResident.set({ fullName: '', email: '', phone: '' });
+      this.residentStatus.set('Resident linked');
+    } catch {
+      this.residentError.set(
+        'Could not create and link this resident. Check the fields and try again.',
+      );
+    }
   }
 
   protected startCreate(): void {

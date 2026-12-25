@@ -21,6 +21,7 @@ import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { OrganizationId } from '../auth/organization.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import { requireRouteUuid } from './property-input.js';
 import { PropertiesService } from './properties.service.js';
 
 @Controller('properties')
@@ -42,7 +43,11 @@ export class PropertiesController {
     @OrganizationId() organizationId: string,
     @Param('id') propertyId: string,
   ) {
-    return this.properties.listMaintenance(user, organizationId, propertyId);
+    return this.properties.listMaintenance(
+      user,
+      organizationId,
+      requireRouteUuid(propertyId, 'Property id'),
+    );
   }
 
   @Get(':id')
@@ -51,7 +56,11 @@ export class PropertiesController {
     @OrganizationId() organizationId: string,
     @Param('id') propertyId: string,
   ) {
-    return this.properties.getById(user, organizationId, propertyId);
+    return this.properties.getById(
+      user,
+      organizationId,
+      requireRouteUuid(propertyId, 'Property id'),
+    );
   }
 
   @Post()
@@ -74,8 +83,8 @@ export class PropertiesController {
     return this.properties.updateMaintenance(
       user,
       organizationId,
-      propertyId,
-      recordId,
+      requireRouteUuid(propertyId, 'Property id'),
+      requireRouteUuid(recordId, 'Maintenance record id'),
       body,
     );
   }
@@ -87,7 +96,12 @@ export class PropertiesController {
     @Param('id') propertyId: string,
     @Body() body: UpdatePropertyInput,
   ) {
-    return this.properties.update(user, organizationId, propertyId, body);
+    return this.properties.update(
+      user,
+      organizationId,
+      requireRouteUuid(propertyId, 'Property id'),
+      body,
+    );
   }
 
   @Post(':id/maintenance')
@@ -100,7 +114,7 @@ export class PropertiesController {
     return this.properties.createMaintenance(
       user,
       organizationId,
-      propertyId,
+      requireRouteUuid(propertyId, 'Property id'),
       body,
     );
   }
@@ -115,8 +129,8 @@ export class PropertiesController {
     return this.properties.deleteMaintenance(
       user,
       organizationId,
-      propertyId,
-      recordId,
+      requireRouteUuid(propertyId, 'Property id'),
+      requireRouteUuid(recordId, 'Maintenance record id'),
     );
   }
 
@@ -133,7 +147,12 @@ export class PropertiesController {
     @Param('id') propertyId: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.properties.addPhoto(user, organizationId, propertyId, file);
+    return this.properties.addPhoto(
+      user,
+      organizationId,
+      requireRouteUuid(propertyId, 'Property id'),
+      file,
+    );
   }
 
   @Delete(':id/photos/:photoId')
@@ -146,8 +165,8 @@ export class PropertiesController {
     return this.properties.deletePhoto(
       user,
       organizationId,
-      propertyId,
-      photoId,
+      requireRouteUuid(propertyId, 'Property id'),
+      requireRouteUuid(photoId, 'Photo id'),
     );
   }
 }

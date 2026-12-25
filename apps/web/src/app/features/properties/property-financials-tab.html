@@ -6,8 +6,9 @@
         <label for="fin-price">Purchase price <span class="visually-hidden">(US dollars)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="fin-price" class="input" type="text" inputmode="decimal" [value]="draft().purchasePrice" (input)="update('purchasePrice', $any($event.target).value)" />
+          <input id="fin-price" class="input" type="text" inputmode="decimal" [value]="draft().purchasePrice" (input)="update('purchasePrice', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['purchasePrice'] ? 'true' : null" />
         </div>
+        @if (fieldErrors()['purchasePrice']) { <p class="field-error">{{ fieldErrors()['purchasePrice'] }}</p> }
       </div>
       <div class="field">
         <label for="fin-purchase-date">Purchase date</label>
@@ -17,8 +18,9 @@
         <label for="fin-value">Estimated market value <span class="visually-hidden">(US dollars)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="fin-value" class="input" type="text" inputmode="decimal" [value]="draft().estimatedMarketValue" (input)="update('estimatedMarketValue', $any($event.target).value)" />
+          <input id="fin-value" class="input" type="text" inputmode="decimal" [value]="draft().estimatedMarketValue" (input)="update('estimatedMarketValue', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['estimatedMarketValue'] ? 'true' : null" />
         </div>
+        @if (fieldErrors()['estimatedMarketValue']) { <p class="field-error">{{ fieldErrors()['estimatedMarketValue'] }}</p> }
       </div>
     </div>
   </section>
@@ -30,8 +32,9 @@
         <label for="fin-loan">Loan balance <span class="visually-hidden">(US dollars)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="fin-loan" class="input" type="text" inputmode="decimal" [value]="draft().loanBalance" (input)="update('loanBalance', $any($event.target).value)" />
+          <input id="fin-loan" class="input" type="text" inputmode="decimal" [value]="draft().loanBalance" (input)="update('loanBalance', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['loanBalance'] ? 'true' : null" />
         </div>
+        @if (fieldErrors()['loanBalance']) { <p class="field-error">{{ fieldErrors()['loanBalance'] }}</p> }
       </div>
       <div class="field">
         <label for="fin-lender">Lender</label>
@@ -40,9 +43,10 @@
       <div class="field">
         <label for="fin-rate">Interest rate <span class="visually-hidden">(percent)</span></label>
         <div class="input-group">
-          <input id="fin-rate" class="input" type="text" inputmode="decimal" [value]="draft().loanInterestRate" (input)="update('loanInterestRate', $any($event.target).value)" />
+          <input id="fin-rate" class="input" type="text" inputmode="decimal" [value]="draft().loanInterestRate" (input)="update('loanInterestRate', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['loanInterestRate'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">%</span>
         </div>
+        @if (fieldErrors()['loanInterestRate']) { <p class="field-error">{{ fieldErrors()['loanInterestRate'] }}</p> }
       </div>
       <div class="field">
         <label for="fin-maturity">Loan maturity date</label>
@@ -52,9 +56,10 @@
         <label for="fin-mortgage">Monthly mortgage payment <span class="visually-hidden">(US dollars per month)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="fin-mortgage" class="input" type="text" inputmode="decimal" [value]="draft().monthlyMortgagePayment" (input)="update('monthlyMortgagePayment', $any($event.target).value)" />
+          <input id="fin-mortgage" class="input" type="text" inputmode="decimal" [value]="draft().monthlyMortgagePayment" (input)="update('monthlyMortgagePayment', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['monthlyMortgagePayment'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">/mo</span>
         </div>
+        @if (fieldErrors()['monthlyMortgagePayment']) { <p class="field-error">{{ fieldErrors()['monthlyMortgagePayment'] }}</p> }
       </div>
     </div>
   </section>
@@ -66,9 +71,10 @@
         <label for="fin-rent">Monthly rent <span class="visually-hidden">(US dollars per month)</span></label>
         <div class="input-group">
           <span class="input-group__addon input-group__addon--prefix" aria-hidden="true">$</span>
-          <input id="fin-rent" class="input" type="text" inputmode="decimal" [value]="draft().monthlyRent" (input)="update('monthlyRent', $any($event.target).value)" />
+          <input id="fin-rent" class="input" type="text" inputmode="decimal" [value]="draft().monthlyRent" (input)="update('monthlyRent', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['monthlyRent'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">/mo</span>
         </div>
+        @if (fieldErrors()['monthlyRent']) { <p class="field-error">{{ fieldErrors()['monthlyRent'] }}</p> }
         <p class="field-hint">Also shown on Leasing & Resident.</p>
       </div>
     </div>

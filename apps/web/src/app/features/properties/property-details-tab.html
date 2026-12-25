@@ -63,37 +63,42 @@
       <div class="field">
         <label for="detail-type">Property type</label>
         <select id="detail-type" class="select" [value]="draft().propertyType" (change)="update('propertyType', $any($event.target).value)">
-          <option value="">Not set</option>
+          <option value="" [selected]="draft().propertyType === ''">Not set</option>
           @for (type of typeOptions; track type) {
-            <option [value]="type">{{ typeLabels[type] }}</option>
+            <option [value]="type" [selected]="draft().propertyType === type">{{ typeLabels[type] }}</option>
           }
         </select>
       </div>
       <div class="field">
         <label for="detail-beds">Beds</label>
-        <input id="detail-beds" class="input tabular" type="text" inputmode="numeric" [value]="draft().bedrooms" (input)="update('bedrooms', $any($event.target).value)" />
+        <input id="detail-beds" class="input tabular" type="text" inputmode="numeric" [value]="draft().bedrooms" (input)="update('bedrooms', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['bedrooms'] ? 'true' : null" />
+        @if (fieldErrors()['bedrooms']) { <p class="field-error">{{ fieldErrors()['bedrooms'] }}</p> }
       </div>
       <div class="field">
         <label for="detail-baths">Baths</label>
-        <input id="detail-baths" class="input tabular" type="text" inputmode="decimal" [value]="draft().bathrooms" (input)="update('bathrooms', $any($event.target).value)" />
+        <input id="detail-baths" class="input tabular" type="text" inputmode="decimal" [value]="draft().bathrooms" (input)="update('bathrooms', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['bathrooms'] ? 'true' : null" />
+        @if (fieldErrors()['bathrooms']) { <p class="field-error">{{ fieldErrors()['bathrooms'] }}</p> }
       </div>
       <div class="field">
         <label for="detail-living">Living area <span class="visually-hidden">(square feet)</span></label>
         <div class="input-group">
-          <input id="detail-living" class="input" type="text" inputmode="numeric" [value]="draft().livingAreaSqft" (input)="update('livingAreaSqft', $any($event.target).value)" />
+          <input id="detail-living" class="input" type="text" inputmode="numeric" [value]="draft().livingAreaSqft" (input)="update('livingAreaSqft', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['livingAreaSqft'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">sq ft</span>
         </div>
+        @if (fieldErrors()['livingAreaSqft']) { <p class="field-error">{{ fieldErrors()['livingAreaSqft'] }}</p> }
       </div>
       <div class="field">
         <label for="detail-lot">Lot size <span class="visually-hidden">(square feet)</span></label>
         <div class="input-group">
-          <input id="detail-lot" class="input" type="text" inputmode="numeric" [value]="draft().lotSizeSqft" (input)="update('lotSizeSqft', $any($event.target).value)" />
+          <input id="detail-lot" class="input" type="text" inputmode="numeric" [value]="draft().lotSizeSqft" (input)="update('lotSizeSqft', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['lotSizeSqft'] ? 'true' : null" />
           <span class="input-group__addon input-group__addon--suffix" aria-hidden="true">sq ft</span>
         </div>
+        @if (fieldErrors()['lotSizeSqft']) { <p class="field-error">{{ fieldErrors()['lotSizeSqft'] }}</p> }
       </div>
       <div class="field">
         <label for="detail-year">Year built</label>
-        <input id="detail-year" class="input tabular" type="text" inputmode="numeric" [value]="draft().yearBuilt" (input)="update('yearBuilt', $any($event.target).value)" />
+        <input id="detail-year" class="input tabular" type="text" inputmode="numeric" [value]="draft().yearBuilt" (input)="update('yearBuilt', $any($event.target).value)" [attr.aria-invalid]="fieldErrors()['yearBuilt'] ? 'true' : null" />
+        @if (fieldErrors()['yearBuilt']) { <p class="field-error">{{ fieldErrors()['yearBuilt'] }}</p> }
       </div>
       <div class="field">
         <label for="detail-parking">Parking / garage</label>

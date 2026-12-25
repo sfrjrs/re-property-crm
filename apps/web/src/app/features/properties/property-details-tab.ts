@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import type {
   AddressSuggestion,
@@ -17,9 +18,9 @@ import type {
 } from '@re-property-crm/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { parseNumericInput } from './property-format';
 import { PropertyPhotos } from './property-photos';
 import { PROPERTY_TYPE_LABELS } from './property-format';
+import { numericFieldError, readOptionalNumeric } from './property-numeric';
 
 interface DetailsDraft {
   name: string;
@@ -71,11 +72,13 @@ export class PropertyDetailsTab {
   constructor() {
     effect(() => {
       const property = this.property();
-      if (this.loadedId !== property.id || !this.isDirty()) {
-        this.loadedId = property.id;
-        this.draft.set(this.fromProperty(property));
-        this.emitDirty();
-      }
+      untracked(() => {
+        if (this.loadedId !== property.id || !this.isDirty()) {
+          this.loadedId = property.id;
+          this.draft.set(this.fromProperty(property));
+          this.emitDirty();
+        }
+      });
     });
   }
 
@@ -115,11 +118,11 @@ export class PropertyDetailsTab {
       latitude: draft.latitude,
       longitude: draft.longitude,
       propertyType: draft.propertyType || null,
-      bedrooms: parseNumericInput(draft.bedrooms),
-      bathrooms: parseNumericInput(draft.bathrooms),
-      livingAreaSqft: parseNumericInput(draft.livingAreaSqft),
-      lotSizeSqft: parseNumericInput(draft.lotSizeSqft),
-      yearBuilt: parseNumericInput(draft.yearBuilt),
+      bedrooms: readOptionalNumeric(draft.bedrooms),
+      bathrooms: readOptionalNumeric(draft.bathrooms),
+      livingAreaSqft: readOptionalNumeric(draft.livingAreaSqft),
+      lotSizeSqft: readOptionalNumeric(draft.lotSizeSqft),
+      yearBuilt: readOptionalNumeric(draft.yearBuilt),
       parkingGarage: draft.parkingGarage,
     };
 
@@ -232,6 +235,22 @@ export class PropertyDetailsTab {
     if (!draft.city.trim()) errors['city'] = 'City is required';
     if (!draft.region.trim()) errors['region'] = 'State / region is required';
     if (!draft.postalCode.trim()) errors['postalCode'] = 'Postal code is required';
+    const bedsError = numericFieldError(draft.bedrooms, 'Beds', { integer: true });
+    const bathsError = numericFieldError(draft.bathrooms, 'Baths');
+    const livingError = numericFieldError(draft.livingAreaSqft, 'Living area', {
+      integer: true,
+    });
+    const lotError = numericFieldError(draft.lotSizeSqft, 'Lot size', {
+      integer: true,
+    });
+    const yearError = numericFieldError(draft.yearBuilt, 'Year built', {
+      integer: true,
+    });
+    if (bedsError) errors['bedrooms'] = bedsError;
+    if (bathsError) errors['bathrooms'] = bathsError;
+    if (livingError) errors['livingAreaSqft'] = livingError;
+    if (lotError) errors['lotSizeSqft'] = lotError;
+    if (yearError) errors['yearBuilt'] = yearError;
     return errors;
   }
 

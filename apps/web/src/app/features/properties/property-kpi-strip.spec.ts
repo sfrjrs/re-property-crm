@@ -76,4 +76,18 @@ describe('PropertyKpiStrip', () => {
     expect(text).toContain('48 days');
     expect(text).toContain('Ends soon');
   });
+
+  it('explains a zero market value instead of asking for value and loan', () => {
+    fixture.componentRef.setInput('property', {
+      ...PROPERTY,
+      estimatedMarketValue: 0,
+      loanBalance: 153000,
+      computed: { ...PROPERTY.computed, ltv: null },
+    });
+    fixture.detectChanges();
+    const hints = [
+      ...fixture.nativeElement.querySelectorAll('.kpi-tile__hint'),
+    ].map((node: HTMLElement) => node.textContent);
+    expect(hints).toContain('Value must be > $0');
+  });
 });

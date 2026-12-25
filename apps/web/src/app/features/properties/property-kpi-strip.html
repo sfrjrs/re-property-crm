@@ -31,7 +31,7 @@
           <div class="kpi-tile__value">{{ value }}</div>
         } @else {
           <div class="kpi-tile__value kpi-tile__value--empty">—<span class="visually-hidden">Not set</span></div>
-          <div class="kpi-tile__hint">Add value & loan</div>
+          <div class="kpi-tile__hint">{{ ltvHint() }}</div>
         }
       </dd>
     </div>

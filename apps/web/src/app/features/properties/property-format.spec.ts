@@ -3,6 +3,7 @@ import {
   formatCashFlow,
   formatMoneyKpi,
   formatPercent,
+  parseNumericInput,
   physicalSummary,
 } from './property-format';
 
@@ -84,5 +85,11 @@ describe('property format helpers', () => {
     expect(formatCashFlow(612)).toBe('+$612/mo');
     expect(formatCashFlow(-140)).toBe('−$140/mo');
     expect(formatPercent(54.3)).toBe('54.3%');
+  });
+
+  it('does not coerce invalid numeric strings to zero or a number', () => {
+    expect(parseNumericInput('12abc')).toBeNull();
+    expect(parseNumericInput('')).toBeNull();
+    expect(parseNumericInput('1,850')).toBe(1850);
   });
 });

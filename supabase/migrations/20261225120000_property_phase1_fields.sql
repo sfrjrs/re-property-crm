@@ -16,7 +16,7 @@ alter table public.properties
   add column if not exists estimated_market_value numeric(12,2),
   add column if not exists loan_balance numeric(12,2),
   add column if not exists lender_name text,
-  add column if not exists loan_interest_rate numeric(5,3),
+  add column if not exists loan_interest_rate numeric(6,3),
   add column if not exists loan_maturity_date date,
   add column if not exists monthly_mortgage_payment numeric(10,2),
   add column if not exists monthly_rent numeric(10,2),

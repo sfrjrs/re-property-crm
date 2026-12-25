@@ -1,5 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { Property, PropertyWithPhotos, UpdatePropertyInput } from '@re-property-crm/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -7,8 +15,12 @@ import {
   daysUntil,
   formatNumericInput,
   monthlyEquivalent,
-  parseNumericInput,
 } from './property-format';
+import {
+  inspectNumericInput,
+  numericFieldError,
+  readOptionalNumeric,
+} from './property-numeric';
 
 interface CostsDraft {
   annualPropertyTax: string;
@@ -35,16 +47,19 @@ export class PropertyCostsTab {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly savedMessage = signal(false);
+  protected readonly fieldErrors = signal<Record<string, string>>({});
   private loadedId: string | null = null;
 
   constructor() {
     effect(() => {
       const property = this.property();
-      if (this.loadedId !== property.id || !this.isDirty()) {
-        this.loadedId = property.id;
-        this.draft.set(this.fromProperty(property));
-        this.dirtyChange.emit(false);
-      }
+      untracked(() => {
+        if (this.loadedId !== property.id || !this.isDirty()) {
+          this.loadedId = property.id;
+          this.draft.set(this.fromProperty(property));
+          this.dirtyChange.emit(false);
+        }
+      });
     });
   }
 
@@ -56,21 +71,28 @@ export class PropertyCostsTab {
     this.draft.set(this.fromProperty(this.property()));
     this.error.set(null);
     this.savedMessage.set(false);
+    this.fieldErrors.set({});
     this.dirtyChange.emit(false);
   }
 
   async save(): Promise<boolean> {
+    const errors = this.validate();
+    this.fieldErrors.set(errors);
+    if (Object.keys(errors).length > 0) {
+      return false;
+    }
+
     this.busy.set(true);
     this.error.set(null);
     this.savedMessage.set(false);
     const draft = this.draft();
     const body: UpdatePropertyInput = {
-      annualPropertyTax: parseNumericInput(draft.annualPropertyTax),
+      annualPropertyTax: readOptionalNumeric(draft.annualPropertyTax),
       insuranceCarrier: draft.insuranceCarrier,
-      annualInsurancePremium: parseNumericInput(draft.annualInsurancePremium),
+      annualInsurancePremium: readOptionalNumeric(draft.annualInsurancePremium),
       insuranceRenewalDate: draft.insuranceRenewalDate || null,
       hoaName: draft.hoaName,
-      monthlyHoaDues: parseNumericInput(draft.monthlyHoaDues),
+      monthlyHoaDues: readOptionalNumeric(draft.monthlyHoaDues),
       hoaContact: draft.hoaContact,
     };
 
@@ -101,12 +123,16 @@ export class PropertyCostsTab {
   }
 
   protected taxHint(): string | null {
-    const monthly = monthlyEquivalent(parseNumericInput(this.draft().annualPropertyTax));
+    const monthly = monthlyEquivalent(
+      inspectNumericInput(this.draft().annualPropertyTax).value,
+    );
     return monthly ? `≈ ${monthly}/mo` : null;
   }
 
   protected insuranceHint(): string | null {
-    const monthly = monthlyEquivalent(parseNumericInput(this.draft().annualInsurancePremium));
+    const monthly = monthlyEquivalent(
+      inspectNumericInput(this.draft().annualInsurancePremium).value,
+    );
     return monthly ? `≈ ${monthly}/mo` : null;
   }
 
@@ -122,6 +148,21 @@ export class PropertyCostsTab {
       return { label: `Renews in ${days} days`, className: 'badge badge--warning' };
     }
     return null;
+  }
+
+  private validate(): Record<string, string> {
+    const draft = this.draft();
+    const errors: Record<string, string> = {};
+    const taxError = numericFieldError(draft.annualPropertyTax, 'Annual property tax');
+    const premiumError = numericFieldError(
+      draft.annualInsurancePremium,
+      'Annual premium',
+    );
+    const hoaError = numericFieldError(draft.monthlyHoaDues, 'HOA dues');
+    if (taxError) errors['annualPropertyTax'] = taxError;
+    if (premiumError) errors['annualInsurancePremium'] = premiumError;
+    if (hoaError) errors['monthlyHoaDues'] = hoaError;
+    return errors;
   }
 
   private fromProperty(property: Property): CostsDraft {

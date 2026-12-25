@@ -1,9 +1,18 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { Property, PropertyWithPhotos, UpdatePropertyInput } from '@re-property-crm/shared';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { formatNumericInput, parseNumericInput } from './property-format';
+import { formatNumericInput } from './property-format';
+import { numericFieldError, readOptionalNumeric } from './property-numeric';
 
 interface FinancialsDraft {
   purchasePrice: string;
@@ -32,16 +41,19 @@ export class PropertyFinancialsTab {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly savedMessage = signal(false);
+  protected readonly fieldErrors = signal<Record<string, string>>({});
   private loadedId: string | null = null;
 
   constructor() {
     effect(() => {
       const property = this.property();
-      if (this.loadedId !== property.id || !this.isDirty()) {
-        this.loadedId = property.id;
-        this.draft.set(this.fromProperty(property));
-        this.dirtyChange.emit(false);
-      }
+      untracked(() => {
+        if (this.loadedId !== property.id || !this.isDirty()) {
+          this.loadedId = property.id;
+          this.draft.set(this.fromProperty(property));
+          this.dirtyChange.emit(false);
+        }
+      });
     });
   }
 
@@ -53,24 +65,31 @@ export class PropertyFinancialsTab {
     this.draft.set(this.fromProperty(this.property()));
     this.error.set(null);
     this.savedMessage.set(false);
+    this.fieldErrors.set({});
     this.dirtyChange.emit(false);
   }
 
   async save(): Promise<boolean> {
+    const errors = this.validate();
+    this.fieldErrors.set(errors);
+    if (Object.keys(errors).length > 0) {
+      return false;
+    }
+
     this.busy.set(true);
     this.error.set(null);
     this.savedMessage.set(false);
     const draft = this.draft();
     const body: UpdatePropertyInput = {
-      purchasePrice: parseNumericInput(draft.purchasePrice),
+      purchasePrice: readOptionalNumeric(draft.purchasePrice),
       purchaseDate: draft.purchaseDate || null,
-      estimatedMarketValue: parseNumericInput(draft.estimatedMarketValue),
-      loanBalance: parseNumericInput(draft.loanBalance),
+      estimatedMarketValue: readOptionalNumeric(draft.estimatedMarketValue),
+      loanBalance: readOptionalNumeric(draft.loanBalance),
       lenderName: draft.lenderName,
-      loanInterestRate: parseNumericInput(draft.loanInterestRate),
+      loanInterestRate: readOptionalNumeric(draft.loanInterestRate),
       loanMaturityDate: draft.loanMaturityDate || null,
-      monthlyMortgagePayment: parseNumericInput(draft.monthlyMortgagePayment),
-      monthlyRent: parseNumericInput(draft.monthlyRent),
+      monthlyMortgagePayment: readOptionalNumeric(draft.monthlyMortgagePayment),
+      monthlyRent: readOptionalNumeric(draft.monthlyRent),
     };
 
     try {
@@ -97,6 +116,26 @@ export class PropertyFinancialsTab {
     this.draft.update((current) => ({ ...current, [key]: value }));
     this.savedMessage.set(false);
     this.dirtyChange.emit(this.isDirty());
+  }
+
+  private validate(): Record<string, string> {
+    const draft = this.draft();
+    const errors: Record<string, string> = {};
+    const checks: Array<[keyof FinancialsDraft, string]> = [
+      ['purchasePrice', 'Purchase price'],
+      ['estimatedMarketValue', 'Estimated market value'],
+      ['loanBalance', 'Loan balance'],
+      ['loanInterestRate', 'Interest rate'],
+      ['monthlyMortgagePayment', 'Monthly mortgage payment'],
+      ['monthlyRent', 'Monthly rent'],
+    ];
+    for (const [key, label] of checks) {
+      const error = numericFieldError(draft[key], label);
+      if (error) {
+        errors[key] = error;
+      }
+    }
+    return errors;
   }
 
   private fromProperty(property: Property): FinancialsDraft {

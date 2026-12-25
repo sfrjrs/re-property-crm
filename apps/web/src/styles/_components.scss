@@ -269,6 +269,7 @@ textarea.input:focus-visible {
   font-weight: var(--weight-medium);
   line-height: 1;
   text-transform: capitalize;
+  white-space: nowrap;
 }
 
 .badge--neutral {
@@ -668,8 +669,9 @@ textarea.input:focus-visible {
   display: grid;
   align-content: start;
   gap: var(--space-1);
+  min-width: 0;
   min-height: 84px;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -687,11 +689,12 @@ textarea.input:focus-visible {
   text-transform: uppercase;
 }
 .kpi-tile__value {
-  font-size: var(--text-2xl);
-  line-height: var(--lh-2xl);
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-tight);
+  overflow-wrap: anywhere;
 }
 .kpi-tile__value--positive { color: var(--success-text); }
 .kpi-tile__value--negative,

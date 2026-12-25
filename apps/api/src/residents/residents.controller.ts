@@ -14,6 +14,7 @@ import { AuthGuard } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { OrganizationId } from '../auth/organization.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import { requireRouteUuid } from '../properties/property-input.js';
 import { ResidentsService } from './residents.service.js';
 
 @Controller('residents')
@@ -46,7 +47,12 @@ export class ResidentsController {
     @Param('id') residentId: string,
     @Body() body: UpsertResidentInput,
   ) {
-    return this.residents.update(user, organizationId, residentId, body);
+    return this.residents.update(
+      user,
+      organizationId,
+      requireRouteUuid(residentId, 'Resident id'),
+      body,
+    );
   }
 
   @Delete(':id')
@@ -55,6 +61,10 @@ export class ResidentsController {
     @OrganizationId() organizationId: string,
     @Param('id') residentId: string,
   ) {
-    return this.residents.delete(user, organizationId, residentId);
+    return this.residents.delete(
+      user,
+      organizationId,
+      requireRouteUuid(residentId, 'Resident id'),
+    );
   }
 }

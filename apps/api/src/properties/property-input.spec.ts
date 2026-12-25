@@ -7,6 +7,9 @@ import {
   normalizePropertyCreate,
   normalizePropertyPatch,
   normalizeResidentInput,
+  optionalDate,
+  optionalNumber,
+  requireRouteUuid,
 } from './property-input.js';
 
 describe('property input normalization', () => {
@@ -99,5 +102,38 @@ describe('property input normalization', () => {
       status: 'completed',
       cost: 45.5,
     });
+  });
+
+  it('rejects impossible dates, overflow values, and invalid route ids', () => {
+    expect(() => optionalDate('2026-02-30', 'Purchase date')).toThrow(
+      BadRequestException,
+    );
+    expect(optionalDate('2026-02-28', 'Purchase date')).toBe('2026-02-28');
+    expect(normalizePropertyPatch({ loanInterestRate: 100 }).loanInterestRate).toBe(
+      100,
+    );
+    expect(() => normalizePropertyPatch({ monthlyRent: 100_000_000 })).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      normalizePropertyPatch({ estimatedMarketValue: 10_000_000_000 }),
+    ).toThrow(BadRequestException);
+    expect(() => normalizePropertyPatch({ bedrooms: 40000 })).toThrow(
+      BadRequestException,
+    );
+    expect(() => normalizePropertyPatch({ bathrooms: 1000 })).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      normalizePropertyPatch({ livingAreaSqft: 3_000_000_000 }),
+    ).toThrow(BadRequestException);
+    expect(() => requireRouteUuid('not-a-uuid', 'Property id')).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('normalizes whitespace-only numeric strings to null', () => {
+    expect(optionalNumber('   ', 'Monthly rent', { min: 0 })).toBeNull();
+    expect(normalizePropertyPatch({ monthlyRent: '   ' as never }).monthlyRent).toBeNull();
   });
 });

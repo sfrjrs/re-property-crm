@@ -20,6 +20,18 @@ export class PropertyKpiStrip {
   protected formatCashFlow = formatCashFlow;
   protected missingCashFlowCosts = missingCashFlowCosts;
 
+  protected ltvHint(): string {
+    const property = this.property();
+    if (
+      property &&
+      property.estimatedMarketValue === 0 &&
+      property.loanBalance != null
+    ) {
+      return 'Value must be > $0';
+    }
+    return 'Add value & loan';
+  }
+
   protected leaseValue(days: number | null): string | null {
     if (days == null) {
       return null;
