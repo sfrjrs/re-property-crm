@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
@@ -21,7 +22,7 @@ import { hashToken } from '../tokens/token.js';
 import { mapInvitePreview } from './invite-preview.js';
 import {
   classifyInvitePasswordStep,
-  INVITE_PASSWORD_MIN_LENGTH,
+  readChosenPassword,
   readPasswordEstablished,
 } from './invite-password.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
@@ -31,6 +32,14 @@ const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
 
 @Injectable()
 export class InvitesService {
+  private readonly previewByToken = new FixedWindowRateLimiter(
+    SIGN_IN_LIMIT,
+    SIGN_IN_WINDOW_MS,
+  );
+  private readonly previewByIp = new FixedWindowRateLimiter(
+    SIGN_IN_LIMIT,
+    SIGN_IN_WINDOW_MS,
+  );
   private readonly signInByToken = new FixedWindowRateLimiter(
     SIGN_IN_LIMIT,
     SIGN_IN_WINDOW_MS,
@@ -55,8 +64,12 @@ export class InvitesService {
     private readonly authUsers: AuthUsersService,
   ) {}
 
-  async lookup(token: string): Promise<InvitePreview> {
+  async lookup(token: string, ip: string): Promise<InvitePreview> {
     const trimmed = token?.trim() ?? '';
+    const tokenKey = trimmed ? hashToken(trimmed) : 'missing';
+    this.previewByToken.hit(`token:${tokenKey}`);
+    this.previewByIp.hit(`ip:${ip || 'unknown'}`);
+
     if (!trimmed) {
       return { status: 'not_found' };
     }
@@ -90,6 +103,10 @@ export class InvitesService {
     token: string,
     ip: string,
   ): Promise<{ status: 'sent' }> {
+    if (!this.magicLinkEnabled()) {
+      throw new ForbiddenException('Magic-link sign-in is not available');
+    }
+
     const trimmed = token?.trim() ?? '';
     if (!trimmed) {
       throw new BadRequestException('Invite token is required');
@@ -127,7 +144,7 @@ export class InvitesService {
 
   async setupPassword(
     token: string,
-    password: string | undefined,
+    password: unknown,
     ip: string,
   ): Promise<InvitePasswordSetupResponse> {
     const trimmed = token?.trim() ?? '';
@@ -172,14 +189,15 @@ export class InvitesService {
     };
   }
 
+  private magicLinkEnabled(): boolean {
+    return this.config.get<string>('MAGIC_LINK_ENABLED') === 'true';
+  }
+
   private async setupPasswordLocked(
     token: string,
-    password: string | undefined,
+    password: unknown,
   ): Promise<InvitePasswordSetupResponse> {
-    const chosen = password ?? '';
-    if (chosen.length < INVITE_PASSWORD_MIN_LENGTH) {
-      throw new BadRequestException('Password must be at least 8 characters');
-    }
+    const chosen = readChosenPassword(password);
 
     const preview = await this.lookupPreview(token);
     if (preview.status !== 'pending') {
@@ -224,8 +242,9 @@ export class InvitesService {
     }
 
     const signedIn = await this.signInWithPassword(email, chosen);
+    const maskedEmail = preview.maskedEmail ?? null;
     if (!signedIn) {
-      return { email, status: 'password_set' };
+      return { maskedEmail, status: 'password_set' };
     }
 
     try {
@@ -238,14 +257,14 @@ export class InvitesService {
         token,
       );
       return {
-        email,
+        maskedEmail,
         status: 'accepted',
         organizationId: accepted.organizationId,
         organizationName: accepted.organizationName,
         role: accepted.role,
       };
     } catch {
-      return { email, status: 'password_set' };
+      return { maskedEmail, status: 'password_set' };
     }
   }
 
@@ -255,7 +274,7 @@ export class InvitesService {
       p_token: token,
     });
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException('Could not load this invite');
     }
     return mapInvitePreview(data);
   }
@@ -268,7 +287,7 @@ export class InvitesService {
       .eq('token_hash', hashToken(token))
       .maybeSingle();
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException('Could not load this invite');
     }
     return typeof data?.email === 'string' ? data.email : '';
   }
@@ -284,19 +303,23 @@ export class InvitesService {
         userExists: false,
         passwordEstablished: undefined,
         hasMemberships: false,
+        isPlatformAdmin: false,
+        lastSignInAt: null,
       });
     }
 
     const passwordEstablished = readPasswordEstablished(user.app_metadata);
-    const hasMemberships =
-      passwordEstablished === undefined
-        ? await this.authUsers.hasOrganizationMembership(user.id)
-        : false;
+    const [hasMemberships, isPlatformAdmin] = await Promise.all([
+      this.authUsers.hasOrganizationMembership(user.id),
+      this.authUsers.isPlatformAdmin(user.id),
+    ]);
 
     return classifyInvitePasswordStep({
       userExists: true,
       passwordEstablished,
       hasMemberships,
+      isPlatformAdmin,
+      lastSignInAt: user.last_sign_in_at,
     });
   }
 

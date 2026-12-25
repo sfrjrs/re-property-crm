@@ -19,7 +19,7 @@ export class AuthUsersService {
     while (true) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
       if (error) {
-        throw new InternalServerErrorException(error.message);
+        throw new InternalServerErrorException('Unable to look up the invited user');
       }
 
       const match = data.users.find(
@@ -39,7 +39,7 @@ export class AuthUsersService {
     const admin = this.supabase.forAdmin();
     const { data, error } = await admin.auth.admin.getUserById(userId);
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException('Unable to load the signed-in user');
     }
     return data.user ?? null;
   }
@@ -67,9 +67,7 @@ export class AuthUsersService {
       if (raced) {
         return raced;
       }
-      throw new InternalServerErrorException(
-        error?.message ?? 'Unable to create the invited user',
-      );
+      throw new InternalServerErrorException('Unable to create the invited user');
     }
 
     return data.user;
@@ -85,9 +83,7 @@ export class AuthUsersService {
     });
 
     if (error || !data.user) {
-      throw new InternalServerErrorException(
-        error?.message ?? 'Unable to create the invited user',
-      );
+      throw new InternalServerErrorException('Unable to create the invited user');
     }
 
     return data.user;
@@ -104,9 +100,7 @@ export class AuthUsersService {
       },
     });
     if (error || !data.user) {
-      throw new InternalServerErrorException(
-        error?.message ?? 'Unable to set the invited password',
-      );
+      throw new InternalServerErrorException('Unable to set the invited password');
     }
     return data.user;
   }
@@ -128,7 +122,9 @@ export class AuthUsersService {
       },
     });
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException(
+        'Unable to update password status',
+      );
     }
   }
 
@@ -140,9 +136,26 @@ export class AuthUsersService {
       .eq('user_id', userId)
       .limit(1);
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException(
+        'Unable to verify organization membership',
+      );
     }
     return (data ?? []).length > 0;
+  }
+
+  async isPlatformAdmin(userId: string): Promise<boolean> {
+    const admin = this.supabase.forAdmin();
+    const { data, error } = await admin
+      .from('platform_admins')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) {
+      throw new InternalServerErrorException(
+        'Unable to verify platform admin access',
+      );
+    }
+    return Boolean(data?.user_id);
   }
 
   async updateEmail(userId: string, email: string): Promise<void> {
@@ -152,7 +165,7 @@ export class AuthUsersService {
       email_confirm: true,
     });
     if (error) {
-      throw new InternalServerErrorException(error.message);
+      throw new InternalServerErrorException('Unable to update the sign-in email');
     }
   }
 }

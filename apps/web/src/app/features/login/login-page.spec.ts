@@ -69,6 +69,11 @@ describe('LoginPage password sign-in', () => {
     expect(text).not.toContain('Email me a sign-in link');
     expect(text).not.toContain('Use a password instead');
     expect(text).not.toContain('We’ll email you a sign-in link');
+    expect(text).toContain('Forgot password?');
+    const reset = fixture.nativeElement.querySelector(
+      'a.forgot-password',
+    ) as HTMLAnchorElement | null;
+    expect(reset?.getAttribute('href')).toBe('/forgot-password');
   });
 
   it('signs in with a password and follows the next path', async () => {

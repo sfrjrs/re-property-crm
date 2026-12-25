@@ -96,7 +96,7 @@ export interface InvitePasswordInput {
 }
 
 export interface InvitePasswordSetupResponse {
-  email: string;
+  maskedEmail?: string | null;
   status: 'accepted' | 'password_set';
   organizationId?: string;
   organizationName?: string | null;

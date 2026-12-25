@@ -96,6 +96,16 @@
         @if (passwordMode() === 'set_password') {
           <form (submit)="$event.preventDefault(); submitPasswordSetup()">
             <div class="field">
+              <label for="invite-setup-email">Invited email</label>
+              <input
+                id="invite-setup-email"
+                class="input"
+                type="email"
+                autocomplete="email"
+                [formField]="passwordSetupForm.email"
+              />
+            </div>
+            <div class="field">
               <label for="invite-password">Password</label>
               <input
                 id="invite-password"
@@ -170,6 +180,9 @@
           >
             Create a password instead
           </button>
+          <a class="invite-switch" [routerLink]="forgotPasswordLink()">
+            Set or reset password
+          </a>
         }
       }
     }

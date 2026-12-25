@@ -113,6 +113,7 @@
               {{ busy() ? 'Signing in…' : 'Sign in with password' }}
             </button>
           </form>
+          <a class="forgot-password" [routerLink]="forgotPasswordLink()">Forgot password?</a>
         }
       </div>
     } @else {
@@ -151,6 +152,7 @@
           {{ busy() ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
+      <a class="forgot-password" [routerLink]="forgotPasswordLink()">Forgot password?</a>
     }
   </section>
 </main>

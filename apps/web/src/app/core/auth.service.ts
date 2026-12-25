@@ -75,6 +75,48 @@ export class AuthService {
     return null;
   }
 
+  async requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+    if (!supabase) {
+      throw new Error(
+        'Add your Supabase URL and publishable key in apps/web/src/environments/environment.ts.',
+      );
+    }
+
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  }
+
+  async updatePassword(password: string): Promise<string | null> {
+    if (!supabase) {
+      return 'Add your Supabase URL and publishable key in apps/web/src/environments/environment.ts.';
+    }
+
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      return 'Could not update your password. Try again.';
+    }
+
+    const accessToken =
+      data.user && this.sessionSignal()?.access_token
+        ? this.sessionSignal()?.access_token
+        : (await supabase.auth.getSession()).data.session?.access_token;
+    if (accessToken) {
+      try {
+        await firstValueFrom(
+          this.http.post(
+            `${environment.apiBaseUrl}/auth/password-established`,
+            {},
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          ),
+        );
+      } catch {
+        // Password already changed. The flag can be marked on a later visit.
+      }
+    }
+
+    await this.refreshSession();
+    return null;
+  }
+
   async sendMagicLink(email: string, redirectTo: string): Promise<void> {
     if (!supabase) {
       throw new Error(

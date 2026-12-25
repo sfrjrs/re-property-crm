@@ -21,8 +21,10 @@ import {
 } from '../../core/auth-redirect';
 import { AuthService } from '../../core/auth.service';
 import { OrganizationService } from '../../core/organization.service';
+import { passwordValidationError } from '../../core/password';
 
 interface PasswordSetupFields {
+  email: string;
   password: string;
   confirmPassword: string;
 }
@@ -70,10 +72,13 @@ export class InvitePage {
   protected readonly status = computed(() => this.preview()?.status ?? null);
 
   protected readonly passwordSetup = signal<PasswordSetupFields>({
+    email: '',
     password: '',
     confirmPassword: '',
   });
   protected readonly passwordSetupForm = form(this.passwordSetup, (path) => {
+    required(path.email);
+    email(path.email);
     required(path.password);
     required(path.confirmPassword);
   });
@@ -125,14 +130,26 @@ export class InvitePage {
     this.error.set(null);
   }
 
+  protected forgotPasswordLink(): string {
+    const token = this.token();
+    return token
+      ? `/forgot-password?next=${encodeURIComponent(`/invite/${token}`)}`
+      : '/forgot-password';
+  }
+
   protected async submitPasswordSetup(): Promise<void> {
     const token = this.token();
-    const { password, confirmPassword } = this.passwordSetup();
+    const { email: invitedEmail, password, confirmPassword } = this.passwordSetup();
     if (!token) {
       return;
     }
-    if (password.length < 8) {
-      this.error.set('Password must be at least 8 characters.');
+    if (!invitedEmail.trim()) {
+      this.error.set('Enter the invited email.');
+      return;
+    }
+    const passwordError = passwordValidationError(password);
+    if (passwordError) {
+      this.error.set(passwordError);
       return;
     }
     if (password !== confirmPassword) {
@@ -150,7 +167,7 @@ export class InvitePage {
           { password },
         ),
       );
-      const signInError = await this.auth.signIn(result.email, password);
+      const signInError = await this.auth.signIn(invitedEmail.trim(), password);
       if (signInError) {
         this.error.set(signInError);
         return;

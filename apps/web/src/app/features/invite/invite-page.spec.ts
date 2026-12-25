@@ -139,6 +139,39 @@ describe('InvitePage', () => {
     expect(text).not.toContain('Email me a sign-in link');
   });
 
+  it('rejects a whitespace-only password before calling the API', async () => {
+    await setup(false);
+    await flushPreview({
+      status: 'pending',
+      organizationName: 'Oak Street Homes',
+      maskedEmail: 'j***@example.com',
+      nextStep: 'set_password',
+    });
+
+    const page = fixture.componentInstance as unknown as {
+      passwordSetup: {
+        set: (value: {
+          email: string;
+          password: string;
+          confirmPassword: string;
+        }) => void;
+      };
+      submitPasswordSetup: () => Promise<void>;
+    };
+    page.passwordSetup.set({
+      email: 'jordan@example.com',
+      password: '        ',
+      confirmPassword: '        ',
+    });
+    await page.submitPasswordSetup();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Password must be 8 to 72 characters and cannot be only spaces.',
+    );
+    http.expectNone(`/api/invites/${TOKEN}/password`);
+  });
+
   it('rejects a short password before calling the API', async () => {
     await setup(false);
     await flushPreview({
@@ -150,16 +183,24 @@ describe('InvitePage', () => {
 
     const page = fixture.componentInstance as unknown as {
       passwordSetup: {
-        set: (value: { password: string; confirmPassword: string }) => void;
+        set: (value: {
+          email: string;
+          password: string;
+          confirmPassword: string;
+        }) => void;
       };
       submitPasswordSetup: () => Promise<void>;
     };
-    page.passwordSetup.set({ password: 'short', confirmPassword: 'short' });
+    page.passwordSetup.set({
+      email: 'jordan@example.com',
+      password: 'short',
+      confirmPassword: 'short',
+    });
     await page.submitPasswordSetup();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain(
-      'Password must be at least 8 characters.',
+      'Password must be 8 to 72 characters and cannot be only spaces.',
     );
     http.expectNone(`/api/invites/${TOKEN}/password`);
   });
@@ -175,11 +216,16 @@ describe('InvitePage', () => {
 
     const page = fixture.componentInstance as unknown as {
       passwordSetup: {
-        set: (value: { password: string; confirmPassword: string }) => void;
+        set: (value: {
+          email: string;
+          password: string;
+          confirmPassword: string;
+        }) => void;
       };
       submitPasswordSetup: () => Promise<void>;
     };
     page.passwordSetup.set({
+      email: 'jordan@example.com',
       password: 'password1',
       confirmPassword: 'password2',
     });
@@ -201,11 +247,16 @@ describe('InvitePage', () => {
 
     const page = fixture.componentInstance as unknown as {
       passwordSetup: {
-        set: (value: { password: string; confirmPassword: string }) => void;
+        set: (value: {
+          email: string;
+          password: string;
+          confirmPassword: string;
+        }) => void;
       };
       submitPasswordSetup: () => Promise<void>;
     };
     page.passwordSetup.set({
+      email: 'jordan@example.com',
       password: 'password1',
       confirmPassword: 'password1',
     });
@@ -213,7 +264,7 @@ describe('InvitePage', () => {
     const req = http.expectOne(`/api/invites/${TOKEN}/password`);
     expect(req.request.body).toEqual({ password: 'password1' });
     req.flush({
-      email: 'jordan@example.com',
+      maskedEmail: 'j***@example.com',
       status: 'accepted',
       organizationId: 'org-1',
       organizationName: 'Oak Street Homes',
@@ -239,11 +290,16 @@ describe('InvitePage', () => {
 
     const page = fixture.componentInstance as unknown as {
       passwordSetup: {
-        set: (value: { password: string; confirmPassword: string }) => void;
+        set: (value: {
+          email: string;
+          password: string;
+          confirmPassword: string;
+        }) => void;
       };
       submitPasswordSetup: () => Promise<void>;
     };
     page.passwordSetup.set({
+      email: 'jordan@example.com',
       password: 'password1',
       confirmPassword: 'password1',
     });
@@ -265,6 +321,11 @@ describe('InvitePage', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Sign in with existing password',
     );
+    expect(fixture.nativeElement.textContent).toContain('Set or reset password');
+    const reset = fixture.nativeElement.querySelector(
+      'a.invite-switch',
+    ) as HTMLAnchorElement | null;
+    expect(reset?.getAttribute('href')).toContain('/forgot-password');
   });
 
   it('signs in with an existing password and accepts the invite', async () => {
@@ -279,6 +340,7 @@ describe('InvitePage', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Sign in as j***@example.com with your current password.',
     );
+    expect(fixture.nativeElement.textContent).toContain('Set or reset password');
 
     const page = fixture.componentInstance as unknown as {
       existingPassword: {
