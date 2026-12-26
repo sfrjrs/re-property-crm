@@ -256,6 +256,7 @@ textarea.input:focus-visible {
 
 .card__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
@@ -265,6 +266,12 @@ textarea.input:focus-visible {
 
 .card__header > * {
   min-width: 0;
+}
+
+/* Keep wrapping based on the title block's used width, not a long
+   description's max-content size, so short header badges stay on the row. */
+.card__header > *:not(.badge) {
+  flex: 1 1 12rem;
 }
 
 .card__title {
@@ -345,6 +352,16 @@ textarea.input:focus-visible {
 .badge--brand {
   background: var(--brand-50);
   color: var(--brand-800);
+}
+
+/* Header summaries can be long totals. Keep table status pills nowrap. */
+.card__header .badge {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  line-height: var(--lh-xs);
+  text-align: start;
+  white-space: normal;
 }
 
 .page-header {
