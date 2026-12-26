@@ -61,15 +61,15 @@
       <tbody>
         @for (appliance of property().appliances; track appliance.id) {
           <tr>
-            <td>{{ appliance.name }}</td>
-            <td>
+            <td data-label="Appliance">{{ appliance.name }}</td>
+            <td data-label="Warranty expires">
               @if (formatDisplayDate(appliance.warrantyExpiresOn); as date) {
                 {{ date }}
               } @else {
                 <span class="dash">—<span class="visually-hidden">Not set</span></span>
               }
             </td>
-            <td>
+            <td data-label="Status">
               @if (warrantyStatus(appliance); as status) {
                 <span [class]="status.className">{{ status.label }}</span>
               } @else {
@@ -133,12 +133,12 @@
       <tbody>
         @for (record of property().maintenanceRecords; track record.id) {
           <tr>
-            <td>{{ formatDisplayDate(record.occurredOn) }}</td>
-            <td>
+            <td data-label="Date">{{ formatDisplayDate(record.occurredOn) }}</td>
+            <td data-label="Description">
               {{ record.summary }}
               <span class="row-sub">{{ categoryLabels[record.category] }} · {{ statusLabels[record.status] }}</span>
             </td>
-            <td class="num">
+            <td class="num" data-label="Cost">
               @if (formatMoney(record.cost); as cost) {
                 {{ cost }}
               } @else {
